@@ -123,8 +123,7 @@ onBeforeUnmount(() => execution.value?.abort())
 <style scoped>
 .terminal {
   display: grid;
-  max-width: 1280px;
-  margin: 14px auto 0;
+  flex: none;
   padding: 12px;
   gap: 8px;
   border: 1px solid #344257;
@@ -155,8 +154,8 @@ h2 {
 }
 
 .terminal-output {
-  min-height: 90px;
-  max-height: 220px;
+  min-height: 64px;
+  max-height: min(180px, 22dvh);
   overflow: auto;
   padding: 8px;
   background: #101827;

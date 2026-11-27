@@ -55,13 +55,20 @@ onMounted(() => {
     doc: source.value,
     extensions: [
       EditorView.domEventHandlers({
-        keydown(event) {
+        keydown(event, view) {
           if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
             emit('apply')
             return true
           }
           if (event.shiftKey && event.altKey && event.code === 'KeyF') {
             emit('format')
+            return true
+          }
+          if (
+            view.hasFocus && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
+            && !event.isComposing && event.key.toLowerCase() === 's'
+          ) {
+            if (!event.repeat) emit('format')
             return true
           }
           return false
@@ -104,7 +111,11 @@ onMounted(() => {
           }
         }],
       }),
-      EditorView.contentAttributes.of({ 'aria-label': `${props.file.slice(1)} 原始碼`, spellcheck: 'false' }),
+      EditorView.contentAttributes.of({
+        'aria-label': `${props.file.slice(1)} 原始碼`,
+        'aria-keyshortcuts': 'Control+S Meta+S',
+        spellcheck: 'false',
+      }),
       EditorView.updateListener.of((update) => {
         if (!update.docChanged) return
         const text = update.state.doc.toString()
@@ -136,7 +147,11 @@ onBeforeUnmount(() => editor?.destroy())
 
 <style scoped>
 .source-editor {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
   min-width: 0;
+  min-height: 0;
   border: 1px solid #dce3ee;
   border-radius: 8px;
   overflow: hidden;
@@ -144,7 +159,7 @@ onBeforeUnmount(() => editor?.destroy())
 }
 
 .source-editor :deep(.cm-editor) {
-  height: clamp(300px, 60vh, 650px);
+  min-height: 0;
 }
 
 .source-editor :deep(.cm-scroller) {

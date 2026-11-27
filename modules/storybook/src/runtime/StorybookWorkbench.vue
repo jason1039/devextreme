@@ -27,9 +27,11 @@ const live = shallowRef<{ project: StoryProject, issues: StoryIssue[] }>()
 const failure = shallowRef<{ project: StoryProject, action: 'apply' | 'format', issues: StoryIssue[] }>()
 const renderError = shallowRef<StoryIssue>()
 const jumpTo = shallowRef<StoryRange>()
+const explorerOpen = ref(true)
 const terminalOpen = ref(false)
 const terminalButton = ref<HTMLButtonElement>()
 const fileExplorer = ref<InstanceType<typeof StoryFileExplorer>>()
+let terminalReturnFocus: HTMLElement | undefined
 
 const source = computed({
   get: () => project.value.files[activeFile.value] ?? '',
@@ -50,9 +52,30 @@ function openFile(file: string) {
   activeFile.value = file
 }
 
-function closeTerminal() {
+async function closeTerminal() {
   terminalOpen.value = false
-  terminalButton.value?.focus()
+  const previousFocus = terminalReturnFocus
+  terminalReturnFocus = undefined
+  await nextTick()
+  if (terminalOpen.value) return
+  previousFocus?.focus()
+  if (!previousFocus || document.activeElement !== previousFocus) terminalButton.value?.focus()
+}
+
+function toggleTerminal() {
+  if (terminalOpen.value) {
+    void closeTerminal()
+    return
+  }
+  const focused = document.activeElement
+  terminalReturnFocus = focused instanceof HTMLElement && focused !== document.body ? focused : undefined
+  terminalOpen.value = true
+}
+
+function handleWorkbenchKeydown(event: KeyboardEvent) {
+  if (event.code !== 'Backquote' || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.isComposing) return
+  event.preventDefault()
+  if (!event.repeat) toggleTerminal()
 }
 
 function updateProject(next: StoryProject, file = activeFile.value) {
@@ -65,6 +88,7 @@ function applyTerminalResult(original: StoryProject, result: StoryCommandResult)
   if (result.project) updateProject(result.project)
   const { navigation } = result
   if (navigation?.kind === 'folder') {
+    explorerOpen.value = true
     void fileExplorer.value?.revealFolder(navigation.path)
   } else if (navigation?.kind === 'file') {
     const text = project.value.files[navigation.path]
@@ -225,6 +249,7 @@ onErrorCaptured((cause) => {
 })
 
 onMounted(async () => {
+  window.addEventListener('keydown', handleWorkbenchKeydown)
   try {
     compiler.value = await loadStoryCompiler()
     await apply(false)
@@ -232,6 +257,8 @@ onMounted(async () => {
     failure.value = { project: project.value, action: 'apply', issues: storyIssues(cause, '編輯器') }
   }
 })
+
+onBeforeUnmount(() => window.removeEventListener('keydown', handleWorkbenchKeydown))
 </script>
 
 <template>
@@ -261,7 +288,9 @@ onMounted(async () => {
         type="button"
         :aria-expanded="terminalOpen"
         aria-controls="story-terminal"
-        @click="terminalOpen = !terminalOpen"
+        aria-keyshortcuts="Control+`"
+        title="終端機（Ctrl + `）"
+        @click="toggleTerminal"
       >終端機</button>
       <span v-if="!applying && (appliedProject || currentFailure)" class="status" :class="{ 'status-error': currentFailure }" role="status">
         {{ currentFailure ? (currentFailure.action === 'format' ? '格式化失敗' : '套用失敗') : isApplied ? '已套用' : '有尚未套用的變更' }}
@@ -269,32 +298,50 @@ onMounted(async () => {
     </div>
 
     <div class="workspace">
-      <section class="panel" aria-label="程式碼">
-        <h2>程式碼</h2>
-        <div class="code-space">
-          <StoryFileExplorer ref="fileExplorer" :key="loadedTemplate" :project="project" :active-file="activeFile" @open="openFile" @change="updateProject" />
-          <div class="code">
-            <div class="code-heading">
-              <p class="active-path">{{ activeFile.slice(1) }}</p>
-              <button type="button" :disabled="formatting || applying" title="Shift + Alt + F" @click="formatActiveFile">
-                {{ formatting ? '格式化中…' : '格式化' }}
-              </button>
-            </div>
-            <p>游標停留可查看型別，Ctrl / ⌘ + Enter 套用。</p>
-            <StorySourceEditor
-              :key="`${loadedTemplate}:${activeFile}`"
-              v-model="source"
-              :file="activeFile"
-              :issues="fileIssues"
-              :jump-to="jumpTo"
-              :language="inspect"
-              @apply="apply()"
-              @format="formatActiveFile"
-            />
-            <p v-if="checking" role="status">正在檢查型別…</p>
-          </div>
+      <section class="panel explorer" :class="{ 'explorer-collapsed': !explorerOpen }">
+        <div class="explorer-heading">
+          <h2 v-show="explorerOpen">檔案總管</h2>
+          <button
+            type="button"
+            :aria-expanded="explorerOpen"
+            :aria-label="explorerOpen ? '收合檔案總管' : '展開檔案總管'"
+            aria-controls="story-file-explorer"
+            @click="explorerOpen = !explorerOpen"
+          ><span aria-hidden="true">{{ explorerOpen ? '‹' : '›' }}</span></button>
         </div>
+        <StoryFileExplorer
+          v-show="explorerOpen"
+          id="story-file-explorer"
+          ref="fileExplorer"
+          :key="loadedTemplate"
+          class="explorer-content"
+          :project="project"
+          :active-file="activeFile"
+          @open="openFile"
+          @change="updateProject"
+        />
+      </section>
 
+      <section class="panel code" aria-label="程式碼">
+        <div class="code-heading">
+          <h2>程式碼</h2>
+          <p class="active-path">{{ activeFile.slice(1) }}</p>
+          <button type="button" :disabled="formatting || applying" title="編輯器內按 Ctrl / ⌘ + S" @click="formatActiveFile">
+            {{ formatting ? '格式化中…' : '格式化' }}
+          </button>
+        </div>
+        <p class="editor-hint">游標停留可查看型別，Ctrl / ⌘ + S 格式化，Ctrl / ⌘ + Enter 套用。</p>
+        <StorySourceEditor
+          :key="`${loadedTemplate}:${activeFile}`"
+          v-model="source"
+          :file="activeFile"
+          :issues="fileIssues"
+          :jump-to="jumpTo"
+          :language="inspect"
+          @apply="apply()"
+          @format="formatActiveFile"
+        />
+        <p v-if="checking" role="status">正在檢查型別…</p>
         <section v-if="issues.length" class="error" aria-labelledby="story-issues" role="alert">
           <h2 id="story-issues">程式碼問題（{{ issues.length }}）</h2>
           <ul>
@@ -309,9 +356,11 @@ onMounted(async () => {
 
       <section class="panel preview" aria-label="預覽">
         <h2>預覽</h2>
-        <p v-if="renderError" class="error" role="alert">執行錯誤　{{ renderError.message }}</p>
-        <component :is="preview" v-if="preview" />
-        <p v-else-if="applying">正在載入範例…</p>
+        <div class="preview-body">
+          <p v-if="renderError" class="error" role="alert">執行錯誤　{{ renderError.message }}</p>
+          <component :is="preview" v-if="preview" />
+          <p v-else-if="applying">正在載入範例…</p>
+        </div>
       </section>
     </div>
     <StoryTerminal
@@ -327,20 +376,32 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+:global(body:has(.workbench)) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+:global(#__nuxt:has(.workbench)),
+:global(#__nuxt > :has(.workbench)) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .workbench {
   box-sizing: border-box;
-  min-height: calc(100dvh - 16px);
-  padding: clamp(12px, 3vw, 32px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: clamp(12px, 2vw, 24px);
   background: #f5f7fb;
   color: #172235;
   font-family: system-ui, sans-serif;
-}
-
-.heading,
-.toolbar,
-.workspace {
-  max-width: 1280px;
-  margin-inline: auto;
 }
 
 .heading,
@@ -353,7 +414,6 @@ onMounted(async () => {
 
 .heading {
   justify-content: space-between;
-  margin-bottom: 16px;
 }
 
 h1,
@@ -371,10 +431,6 @@ h2 {
 
 .heading a {
   color: #244dc5;
-}
-
-.toolbar {
-  margin-bottom: 14px;
 }
 
 .toolbar label {
@@ -410,6 +466,7 @@ button:disabled {
 
 .status,
 .code p {
+  margin: 0;
   font-size: 0.875rem;
   color: #4d5a70;
 }
@@ -421,50 +478,69 @@ button:disabled {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
+  grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 12px;
 }
 
 .panel {
-  display: grid;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  gap: 14px;
+  min-height: 0;
+  gap: 10px;
   padding: 12px;
   border: 1px solid #dce3ee;
   border-radius: 10px;
   background: #fff;
 }
 
-.code {
-  min-width: 0;
+.explorer {
+  inline-size: clamp(170px, 15vw, 234px);
 }
 
-.code-space {
-  display: grid;
-  grid-template-columns: minmax(128px, 26%) minmax(0, 1fr);
+.explorer-collapsed {
+  inline-size: auto;
+  padding: 8px;
+}
+
+.explorer-heading,
+.code-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
-  min-width: 0;
+}
+
+.explorer-heading button {
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.explorer-content,
+.preview-body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.code {
+  block-size: clamp(360px, 65dvh, 640px);
+}
+
+.editor-hint {
+  line-height: 1.4;
 }
 
 .code .active-path {
+  flex: 1;
+  min-width: 0;
   font-family: ui-monospace, monospace;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.code-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.code-heading .active-path {
-  margin: 0;
-  min-width: 0;
 }
 
 .code-heading button {
@@ -472,13 +548,12 @@ button:disabled {
   font-size: 0.875rem;
 }
 
-.code p {
-  margin: 0 0 8px;
+.preview {
+  min-height: 260px;
 }
 
-.preview {
-  min-height: 140px;
-  overflow: auto;
+.preview-body {
+  flex: 1;
 }
 
 .error {
@@ -489,6 +564,11 @@ button:disabled {
   color: #8e2626;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.code > .error {
+  max-height: min(22dvh, 180px);
+  overflow: auto;
 }
 
 .error ul {
@@ -505,16 +585,42 @@ button:disabled {
   font-weight: 650;
 }
 
-@media (max-width: 760px) {
+@media (min-width: 901px) and (min-height: 540px) {
+  :global(body:has(.workbench)) {
+    height: 100dvh;
+  }
+
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .code {
+    block-size: auto;
+  }
+
+  .preview {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 900px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 530px) {
-  .code-space {
-    grid-template-columns: minmax(0, 1fr);
+  .explorer {
+    inline-size: auto;
+  }
+
+  .explorer-heading button span {
+    display: inline-block;
+    transform: rotate(90deg);
+  }
+
+  .explorer-content {
+    max-height: min(40dvh, 300px);
   }
 }
-
 </style>

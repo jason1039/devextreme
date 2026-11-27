@@ -174,7 +174,6 @@ function submit() {
 }
 
 .file-list {
-  max-height: 280px;
   overflow: auto;
   margin: 0;
   padding: 3px;
