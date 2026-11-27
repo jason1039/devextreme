@@ -12,6 +12,7 @@
     "typecheck": "tsc --project tsconfig.modules.json"
   },
   "dependencies": {
+    "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
