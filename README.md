@@ -1,75 +1,30 @@
-# Nuxt Minimal Starter
+# DevExtreme Storybook
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+根目錄負責組裝 Nuxt 靜態網站。共用的 `@devextreme-storybook/storybook` 提供樣板生成、路由註冊、瀏覽器編輯器與預覽。加入並註冊元件模組後，首頁會列出可用的 stories。
 
-## Setup
+## 開發與驗證
 
-Make sure to install dependencies:
-
-```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+在根目錄執行以下指令。
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
+pnpm install --frozen-lockfile
 pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+pnpm typecheck
 ```
 
-## Production
-
-Build the application for production:
+只檢查共用 Storybook 模組時，使用套件名稱篩選。
 
 ```bash
-# npm
-npm run build
+pnpm --filter @devextreme-storybook/storybook typecheck
+```
 
-# pnpm
+## 產生與預覽
+
+```bash
 pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
 pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+部署 `.output/public` 即可。編輯、型別檢查、格式化和編譯都在瀏覽器執行。
+
+參閱[模組撰寫規範](modules/storybook/README.md)新增元件專案或樣板。

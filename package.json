@@ -2,17 +2,29 @@
   "name": "devextreme",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@10.33.2",
   "scripts": {
-    "build": "nuxt build",
+    "build": "nuxt generate",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "typecheck": "tsc --project tsconfig.modules.json"
   },
   "dependencies": {
-    "devextreme-vue": "^26.1.6",
+    "@devextreme-storybook/storybook": "workspace:*",
+    "devextreme": "catalog:",
+    "devextreme-vue": "catalog:",
     "nuxt": "^4.7.0",
-    "vue": "^3.5.45",
+    "vue": "catalog:",
     "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "@nuxt/kit": "catalog:",
+    "@types/node": "catalog:",
+    "@vue/compiler-sfc": "catalog:",
+    "@vue/language-core": "catalog:",
+    "esbuild": "catalog:",
+    "typescript": "catalog:"
   }
 }
