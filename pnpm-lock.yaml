@@ -50,6 +50,9 @@ importers:
       '@devextreme-storybook/bar-gauge':
         specifier: workspace:*
         version: link:modules/bar-gauge
+      '@devextreme-storybook/box':
+        specifier: workspace:*
+        version: link:modules/box
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -134,6 +137,16 @@ importers:
         version: 5.9.3
 
   modules/bar-gauge:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
