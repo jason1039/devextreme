@@ -101,6 +101,9 @@ importers:
       '@devextreme-storybook/draggable':
         specifier: workspace:*
         version: link:modules/draggable
+      '@devextreme-storybook/drawer':
+        specifier: workspace:*
+        version: link:modules/drawer
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -355,6 +358,16 @@ importers:
         version: 5.9.3
 
   modules/draggable:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/drawer:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0

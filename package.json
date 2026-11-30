@@ -34,6 +34,7 @@
     "@devextreme-storybook/date-range-box": "workspace:*",
     "@devextreme-storybook/diagram": "workspace:*",
     "@devextreme-storybook/draggable": "workspace:*",
+    "@devextreme-storybook/drawer": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
