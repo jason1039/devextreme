@@ -87,6 +87,7 @@
     "@devextreme-storybook/text-box": "workspace:*",
     "@devextreme-storybook/tile-view": "workspace:*",
     "@devextreme-storybook/toast": "workspace:*",
+    "@devextreme-storybook/toolbar": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",

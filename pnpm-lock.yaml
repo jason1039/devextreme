@@ -260,6 +260,9 @@ importers:
       '@devextreme-storybook/toast':
         specifier: workspace:*
         version: link:modules/toast
+      '@devextreme-storybook/toolbar':
+        specifier: workspace:*
+        version: link:modules/toolbar
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1122,6 +1125,16 @@ importers:
         version: 5.9.3
 
   modules/toast:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/toolbar:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
