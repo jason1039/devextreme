@@ -119,6 +119,9 @@ importers:
       '@devextreme-storybook/filter-builder':
         specifier: workspace:*
         version: link:modules/filter-builder
+      '@devextreme-storybook/form':
+        specifier: workspace:*
+        version: link:modules/form
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -433,6 +436,16 @@ importers:
         version: 5.9.3
 
   modules/filter-builder:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/form:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
