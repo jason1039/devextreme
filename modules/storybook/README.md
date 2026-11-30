@@ -44,9 +44,15 @@ export default defineStorybookComponent(componentPackage, { templates })
 | `styles` | 傳入 `{ source, scoped }` 的陣列，生成 CSS 樣式區塊。 |
 | `files` | 傳入 `{ path, source }` 的陣列，加入額外檔案。使用相對路徑，例如 `utils/format.ts`。`Story.vue` 是共用模組生成的入口。 |
 
-Storybook 編輯器支援從目前安裝的 `devextreme-vue` 匯入元件，例如 `import DxCalendar from 'devextreme-vue/calendar'`。預覽和型別檢查共用這份匯入清單。其他已安裝套件可在 `defineStorybookComponent` 的 `imports` 登記後，再從 `scriptSetup` 匯入。
-
 樣板由 Nuxt 在載入模組時生成。若在本機修改 `src/templates/` 裡的原始檔，重新啟動 `pnpm dev` 即可載入新樣板。
+
+## 草稿編譯與套件範圍
+
+Storybook 在瀏覽器的 Web Worker 啟動 QuickJS WASM，執行 Vue SFC 與 CSS 編譯、TypeScript 轉譯與型別推斷，以及草稿匯入解析。單檔與多檔草稿都交給 Rollup 的瀏覽器版打包，JavaScript 語法解析使用 WASM。瀏覽器再載入白名單中的套件，執行 Vue 預覽。
+
+在工具列開啟「可用套件」即可搜尋允許的匯入路徑。把需要的路徑寫進草稿的 `import`，例如 `import { config } from 'devextreme/common'`。拿掉匯入後，重新套用即更新草稿的依賴。標為「型別專用」的路徑可搭配 `import type` 使用。
+
+執行期允許 `vue`、`devextreme-vue`、已註冊元件的入口，以及共用模組 `allowedExtraImports` 列出的額外路徑。型別專用清單包含已安裝且有宣告檔的元件 `devextreme/ui/` 入口，以及 `devextreme/common/core/localization`。預覽、型別檢查與工具列使用共用模組產生的清單。
 
 ## WebMCP 工具
 

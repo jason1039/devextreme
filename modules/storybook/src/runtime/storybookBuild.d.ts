@@ -1,6 +1,11 @@
-declare module '#build/storybook-types.mjs' {
-  const declarations: import('./storyLanguageTypes').StoryDeclarations
-  export default declarations
+declare module '#build/storybook-compiler-url.mjs' {
+  const url: string
+  export default url
+}
+
+declare module '@jitl/quickjs-wasmfile-release-sync/wasm?url' {
+  const url: string
+  export default url
 }
 
 declare module '#build/storybook-catalog.mjs' {
@@ -8,6 +13,7 @@ declare module '#build/storybook-catalog.mjs' {
 }
 
 declare module '#build/storybook-runtime.mjs' {
+  export const storybookImports: { runtime: readonly string[], types: readonly string[] }
   export const storybookRuntime: Record<string, () => Promise<Record<string, unknown>>>
 }
 

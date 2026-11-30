@@ -1,8 +1,8 @@
 import { useStorybookTool } from './useStorybookTool'
 import type { Ref } from 'vue'
-import { buildStory, storyBuildIssues, type StoryCompiler } from './compileStory'
+import { storyBuildIssues } from './storyBuildError'
 import { emptyInput, existingFile, filePath, filePathProperty, textPage, textPageProperties, textPageRange, toolArguments } from './storyWebMcpInput'
-import type { StoryIssue } from './storyLanguageTypes'
+import type { StoryBuildOutput, StoryIssue } from './storyLanguageTypes'
 import type { StoryProject } from './storyProject'
 
 export type StoryApplyResult =
@@ -12,13 +12,13 @@ export type StoryApplyResult =
 
 type StoryWorkbench = {
   project: Readonly<Ref<StoryProject>>
-  compiler: Readonly<Ref<StoryCompiler | undefined>>
   checkDraft: (draft: StoryProject) => Promise<StoryIssue[]>
+  buildDraft: (draft: StoryProject) => Promise<StoryBuildOutput>
   transpile: (source: string, file: string) => Promise<string>
   apply: (formatChanges?: boolean) => Promise<StoryApplyResult>
 }
 
-export function useStoryWorkbenchWebMcp({ project, compiler, checkDraft, transpile, apply }: StoryWorkbench) {
+export function useStoryWorkbenchWebMcp({ project, checkDraft, buildDraft, transpile, apply }: StoryWorkbench) {
   useStorybookTool({
     name: 'storybook_transpile_file',
     description: 'Transpile a .ts file from the current Storybook draft to JavaScript. Returns generated code in pages. For TypeScript inside Vue SFCs use storybook_check_build.',
@@ -44,14 +44,12 @@ export function useStoryWorkbenchWebMcp({ project, compiler, checkDraft, transpi
     annotations: { readOnlyHint: true, untrustedContentHint: true },
     async execute() {
       const draft = project.value
-      const currentCompiler = compiler.value
-      if (!currentCompiler) throw new Error('編譯器尚未載入。')
       let stage: StoryIssue['kind'] = '編輯器'
       try {
         const issues = await checkDraft(draft)
         if (issues.length) return { ok: false, entry: draft.entry, current: project.value === draft, stage, issues }
         stage = '編譯'
-        const { code, styles } = await buildStory(currentCompiler, draft, transpile)
+        const { code, styles } = await buildDraft(draft)
         const bytes = new TextEncoder()
         return { ok: true, entry: draft.entry, current: project.value === draft, javascriptBytes: bytes.encode(code).length, cssBytes: bytes.encode(styles).length }
       } catch (cause) {

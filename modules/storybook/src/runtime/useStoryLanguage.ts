@@ -1,4 +1,5 @@
 import { onBeforeUnmount } from 'vue'
+import { StoryBuildError } from './storyBuildError'
 import type { StoryJob, StoryJobResult, StoryRequest, StoryResponse } from './storyLanguageTypes'
 
 export function useStoryLanguage() {
@@ -18,7 +19,8 @@ export function useStoryLanguage() {
     instance.addEventListener('message', ({ data }: MessageEvent<StoryJobResult>) => {
       const job = pending.get(data.id)
       pending.delete(data.id)
-      if (data.response.kind === 'error') job?.reject(new Error(data.response.message))
+      if (data.response.kind === 'build-error') job?.reject(new StoryBuildError(data.response.issues))
+      else if (data.response.kind === 'error') job?.reject(new Error(data.response.message))
       else job?.resolve(data.response)
     })
     instance.addEventListener('error', event => stop(new Error(event.message || '無法載入 TypeScript 語言服務。')))

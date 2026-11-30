@@ -1,10 +1,10 @@
-import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import { addPrerenderRoutes, addTemplate, addTypeTemplate, addVitePlugin, createResolver, defineNuxtModule, extendPages, type useNuxt } from '@nuxt/kit'
 import { version as devExtremeVersion } from 'devextreme/package.json'
 import storybookPackage from '../package.json'
 import { buildStoryEslint } from './buildStoryEslint'
+import { buildStoryToolchain } from './buildStoryToolchain'
 import type { StorybookEntry } from './runtime/storyCatalog'
 import storyDeclarationFiles from './storyDeclarationFiles'
 import { generateStoryTemplate, type StoryAttributes, type StoryTemplateDefinition, type StoryTemplateDefinitions } from './storyTemplates'
@@ -20,8 +20,9 @@ type ComponentPackage = {
   dependencies: { [storybookName]: string }
 }
 
-type Registration = StorybookEntry & { runtime: string, imports: readonly string[] }
-type StoryOptions = { imports?: readonly string[], stylesheets?: readonly string[] } & (
+const allowedExtraImports = ['devextreme/common', 'devextreme/ui/pivot_grid/data_source'] as const
+type Registration = StorybookEntry & { runtime: string }
+type StoryOptions = { stylesheets?: readonly string[] } & (
   | { templates?: never, attributes?: StoryAttributes }
   | { templates: StoryTemplateDefinitions, attributes?: never }
 )
@@ -30,13 +31,10 @@ const registryKey = Symbol.for('devextreme.storybook.components')
 type StorybookNuxt = ReturnType<typeof useNuxt> & { [registryKey]?: Registration[] }
 const { resolve } = createResolver(import.meta.url)
 
-function installedVueImports(rootDir: string) {
-  const require = createRequire(resolve(rootDir, 'package.json'))
-  let packageRoot: string
+function checkDevExtremeVueVersion(require: NodeJS.Require) {
   let installed: unknown
   try {
     const manifest = require.resolve('devextreme-vue/package.json')
-    packageRoot = dirname(manifest)
     installed = require(manifest).version
   } catch (cause) {
     throw new Error(`Storybook 需要 devextreme-vue@${devExtremeVersion}，請將此版本安裝到主專案。`, { cause })
@@ -45,16 +43,6 @@ function installedVueImports(rootDir: string) {
     const version = typeof installed === 'string' ? installed : '未知'
     throw new Error(`Storybook 需要 devextreme-vue@${devExtremeVersion}，主專案解析到的版本為 ${version}。`)
   }
-  const components = readdirSync(packageRoot, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(packageRoot, entry.name, 'package.json'))
-      && existsSync(join(packageRoot, 'esm', `${entry.name}.js`)))
-    .map(entry => `devextreme-vue/${entry.name}`)
-    .sort()
-  return ['devextreme-vue', ...components]
-}
-
-function runtimeImports(stories: Registration[]) {
-  return [...new Set(stories.flatMap(story => [story.runtime, ...story.imports]))]
 }
 
 function catalogSource(stories: Registration[]) {
@@ -65,9 +53,21 @@ function catalogSource(stories: Registration[]) {
 const storybook = defineNuxtModule({
   meta: { name: storybookName, configKey: 'storybook', version: storybookPackage.version, compatibility },
   setup(_, nuxt: StorybookNuxt) {
-    const builtInImports = ['vue', ...installedVueImports(nuxt.options.rootDir)]
+    const require = createRequire(resolve(nuxt.options.rootDir, 'package.json'))
+    checkDevExtremeVueVersion(require)
     const stories: Registration[] = []
-    const availableImports = () => [...new Set([...builtInImports, ...runtimeImports(stories)])]
+    const runtimeImports = () => ['vue', 'devextreme-vue', ...stories.map(story => story.runtime), ...allowedExtraImports]
+    const typeImports = () => [
+      'devextreme/common/core/localization',
+      ...stories.map(({ name }) => `devextreme/ui/${name.replaceAll('-', '_')}`),
+    ].filter((name) => {
+      try {
+        require.resolve(`${name}.d.ts`)
+        return true
+      } catch {
+        return false
+      }
+    })
     nuxt[registryKey] = stories
     nuxt.options.vite.worker = { ...nuxt.options.vite.worker, format: 'es' }
 
@@ -92,8 +92,10 @@ const storybook = defineNuxtModule({
       filename: 'storybook-runtime.mjs',
       write: true,
       getContents: () => {
-        const modules = availableImports()
-        return `export const storybookRuntime = {\n${modules.map(name => `${JSON.stringify(name)}: () => import(${JSON.stringify(name)})`).join(',\n')}\n}\n`
+        const runtime = runtimeImports()
+        const imports = { runtime, types: typeImports() }
+        const loaders = runtime.map(name => `${JSON.stringify(name)}: () => import(${JSON.stringify(name)})`).join(',\n')
+        return `export const storybookImports = ${JSON.stringify(imports)}\nexport const storybookRuntime = {\n${loaders}\n}\n`
       },
     })
 
@@ -103,21 +105,42 @@ const storybook = defineNuxtModule({
       getContents: () => buildStoryEslint(),
     })
 
-    addTemplate({
-      filename: 'storybook-types.mjs',
+    const compilerFile = addTemplate({
+      filename: 'storybook-compiler/toolchain.txt',
       write: true,
-      getContents: () => {
-        const modules = [...availableImports(), 'devextreme/common/core/localization']
-        modules.push(...stories.map(({ name }) => `devextreme/ui/${name.replaceAll('-', '_')}`))
-        return `export default ${JSON.stringify(storyDeclarationFiles(nuxt.options.rootDir, modules))}`
-      },
+      getContents: buildStoryToolchain,
+    })
+
+    addTemplate({
+      filename: 'storybook-compiler/types.json',
+      write: true,
+      getContents: () => JSON.stringify(storyDeclarationFiles(nuxt.options.rootDir, runtimeImports(), typeImports())),
+    })
+
+    const compilerBase = '/_storybook'
+    nuxt.hook('nitro:config', (nitro) => {
+      nitro.publicAssets ??= []
+      nitro.publicAssets.push({ dir: dirname(compilerFile.dst), baseURL: compilerBase, maxAge: 0 })
+    })
+    addTemplate({
+      filename: 'storybook-compiler-url.mjs',
+      write: true,
+      getContents: () => `export default ${JSON.stringify(`${nuxt.options.app.baseURL.replace(/\/$/, '')}${compilerBase}`)}\n`,
     })
 
     addVitePlugin({
       name: 'storybook:optimize-deps',
       apply: 'serve',
       config: () => ({
-        optimizeDeps: { include: ['typescript', '@vue/language-core', ...runtimeImports(stories)], exclude: ['@rollup/browser'] },
+        optimizeDeps: {
+          include: [
+            'typescript',
+            `${storybookName} > es-module-lexer`,
+            `${storybookName} > quickjs-emscripten-core`,
+            ...runtimeImports(),
+          ],
+          exclude: ['@rollup/browser', '@jitl/quickjs-wasmfile-release-sync'],
+        },
       }),
     })
   },
@@ -127,7 +150,7 @@ export default storybook
 
 export function defineStorybookComponent(
   { name: packageName, version, dependencies }: ComponentPackage,
-  { templates, attributes = {}, imports = [], stylesheets = [] }: StoryOptions = {},
+  { templates, attributes = {}, stylesheets = [] }: StoryOptions = {},
 ) {
   const name = packageName.slice(packageName.lastIndexOf('/') + 1)
   const title = name.split('-').map(segment => segment.charAt(0).toUpperCase() + segment.slice(1)).join('')
@@ -157,7 +180,7 @@ export function defineStorybookComponent(
             throw new Error(`Storybook ${name}/${definition.id}：${message}`, { cause })
           }
         }
-        stories.push({ name, title, runtime, imports, templates: [generate(first), ...rest.map(generate)] })
+        stories.push({ name, title, runtime, templates: [generate(first), ...rest.map(generate)] })
       })
       addPrerenderRoutes(`/${name}`)
     },
