@@ -37,6 +37,7 @@
     "@devextreme-storybook/drawer": "workspace:*",
     "@devextreme-storybook/drop-down-box": "workspace:*",
     "@devextreme-storybook/drop-down-button": "workspace:*",
+    "@devextreme-storybook/file-manager": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
