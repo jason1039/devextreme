@@ -113,6 +113,9 @@ importers:
       '@devextreme-storybook/file-manager':
         specifier: workspace:*
         version: link:modules/file-manager
+      '@devextreme-storybook/file-uploader':
+        specifier: workspace:*
+        version: link:modules/file-uploader
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -407,6 +410,16 @@ importers:
         version: 5.9.3
 
   modules/file-manager:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/file-uploader:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
