@@ -66,6 +66,7 @@
     "@devextreme-storybook/range-selector": "workspace:*",
     "@devextreme-storybook/range-slider": "workspace:*",
     "@devextreme-storybook/resizable": "workspace:*",
+    "@devextreme-storybook/responsive-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
