@@ -200,6 +200,9 @@ importers:
       '@devextreme-storybook/responsive-box':
         specifier: workspace:*
         version: link:modules/responsive-box
+      '@devextreme-storybook/sankey':
+        specifier: workspace:*
+        version: link:modules/sankey
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -787,6 +790,16 @@ importers:
         version: 5.9.3
 
   modules/responsive-box:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/sankey:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
