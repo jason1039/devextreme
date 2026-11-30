@@ -161,6 +161,9 @@ importers:
       '@devextreme-storybook/number-box':
         specifier: workspace:*
         version: link:modules/number-box
+      '@devextreme-storybook/pagination':
+        specifier: workspace:*
+        version: link:modules/pagination
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -618,6 +621,16 @@ importers:
         version: 5.9.3
 
   modules/number-box:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/pagination:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0

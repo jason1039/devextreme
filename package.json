@@ -54,6 +54,7 @@
     "@devextreme-storybook/menu": "workspace:*",
     "@devextreme-storybook/multi-view": "workspace:*",
     "@devextreme-storybook/number-box": "workspace:*",
+    "@devextreme-storybook/pagination": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
