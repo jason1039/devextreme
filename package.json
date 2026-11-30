@@ -91,6 +91,7 @@
     "@devextreme-storybook/tooltip": "workspace:*",
     "@devextreme-storybook/tree-list": "workspace:*",
     "@devextreme-storybook/tree-map": "workspace:*",
+    "@devextreme-storybook/tree-view": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
