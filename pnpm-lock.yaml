@@ -176,6 +176,9 @@ importers:
       '@devextreme-storybook/polar-chart':
         specifier: workspace:*
         version: link:modules/polar-chart
+      '@devextreme-storybook/popover':
+        specifier: workspace:*
+        version: link:modules/popover
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -683,6 +686,16 @@ importers:
         version: 5.9.3
 
   modules/polar-chart:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/popover:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
