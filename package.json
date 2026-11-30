@@ -41,6 +41,7 @@
     "@devextreme-storybook/file-uploader": "workspace:*",
     "@devextreme-storybook/filter-builder": "workspace:*",
     "@devextreme-storybook/form": "workspace:*",
+    "@devextreme-storybook/funnel": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",

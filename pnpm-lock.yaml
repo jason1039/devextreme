@@ -122,6 +122,9 @@ importers:
       '@devextreme-storybook/form':
         specifier: workspace:*
         version: link:modules/form
+      '@devextreme-storybook/funnel':
+        specifier: workspace:*
+        version: link:modules/funnel
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -446,6 +449,16 @@ importers:
         version: 5.9.3
 
   modules/form:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/funnel:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
