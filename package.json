@@ -23,6 +23,7 @@
     "@devextreme-storybook/button-group": "workspace:*",
     "@devextreme-storybook/calendar": "workspace:*",
     "@devextreme-storybook/card-view": "workspace:*",
+    "@devextreme-storybook/chart": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
