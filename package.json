@@ -29,6 +29,7 @@
     "@devextreme-storybook/circular-gauge": "workspace:*",
     "@devextreme-storybook/color-box": "workspace:*",
     "@devextreme-storybook/context-menu": "workspace:*",
+    "@devextreme-storybook/data-grid": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
