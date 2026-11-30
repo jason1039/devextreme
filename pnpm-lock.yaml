@@ -224,6 +224,9 @@ importers:
       '@devextreme-storybook/speech-to-text':
         specifier: workspace:*
         version: link:modules/speech-to-text
+      '@devextreme-storybook/speed-dial-action':
+        specifier: workspace:*
+        version: link:modules/speed-dial-action
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -891,6 +894,16 @@ importers:
         version: 5.9.3
 
   modules/speech-to-text:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/speed-dial-action:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
