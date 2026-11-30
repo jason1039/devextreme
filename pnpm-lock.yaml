@@ -245,6 +245,9 @@ importers:
       '@devextreme-storybook/tabs':
         specifier: workspace:*
         version: link:modules/tabs
+      '@devextreme-storybook/tag-box':
+        specifier: workspace:*
+        version: link:modules/tag-box
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1057,6 +1060,16 @@ importers:
         version: 5.9.3
 
   modules/tabs:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/tag-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
