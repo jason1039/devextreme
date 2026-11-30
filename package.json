@@ -58,6 +58,7 @@
     "@devextreme-storybook/pie-chart": "workspace:*",
     "@devextreme-storybook/pivot-grid": "workspace:*",
     "@devextreme-storybook/pivot-grid-field-chooser": "workspace:*",
+    "@devextreme-storybook/polar-chart": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
