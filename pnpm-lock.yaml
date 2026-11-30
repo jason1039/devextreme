@@ -185,6 +185,9 @@ importers:
       '@devextreme-storybook/progress-bar':
         specifier: workspace:*
         version: link:modules/progress-bar
+      '@devextreme-storybook/radio-group':
+        specifier: workspace:*
+        version: link:modules/radio-group
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -722,6 +725,16 @@ importers:
         version: 5.9.3
 
   modules/progress-bar:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/radio-group:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
