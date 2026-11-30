@@ -110,6 +110,9 @@ importers:
       '@devextreme-storybook/drop-down-button':
         specifier: workspace:*
         version: link:modules/drop-down-button
+      '@devextreme-storybook/file-manager':
+        specifier: workspace:*
+        version: link:modules/file-manager
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -394,6 +397,16 @@ importers:
         version: 5.9.3
 
   modules/drop-down-button:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/file-manager:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
