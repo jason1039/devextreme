@@ -128,6 +128,9 @@ importers:
       '@devextreme-storybook/gallery':
         specifier: workspace:*
         version: link:modules/gallery
+      '@devextreme-storybook/gantt':
+        specifier: workspace:*
+        version: link:modules/gantt
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -476,6 +479,19 @@ importers:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
         version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/gantt:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+      devexpress-gantt:
+        specifier: 4.1.71
+        version: 4.1.71
     devDependencies:
       typescript:
         specifier: 'catalog:'
