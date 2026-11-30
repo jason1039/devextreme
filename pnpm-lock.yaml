@@ -227,6 +227,9 @@ importers:
       '@devextreme-storybook/speed-dial-action':
         specifier: workspace:*
         version: link:modules/speed-dial-action
+      '@devextreme-storybook/splitter':
+        specifier: workspace:*
+        version: link:modules/splitter
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -904,6 +907,16 @@ importers:
         version: 5.9.3
 
   modules/speed-dial-action:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/splitter:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0

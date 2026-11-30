@@ -76,6 +76,7 @@
     "@devextreme-storybook/sparkline": "workspace:*",
     "@devextreme-storybook/speech-to-text": "workspace:*",
     "@devextreme-storybook/speed-dial-action": "workspace:*",
+    "@devextreme-storybook/splitter": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
