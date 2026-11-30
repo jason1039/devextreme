@@ -74,6 +74,7 @@
     "@devextreme-storybook/slider": "workspace:*",
     "@devextreme-storybook/sortable": "workspace:*",
     "@devextreme-storybook/sparkline": "workspace:*",
+    "@devextreme-storybook/speech-to-text": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
