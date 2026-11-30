@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { storybookEntries } from '#build/storybook-catalog.mjs'
 
+definePageMeta({ alias: '/chatgpt' })
+
 useHead({ title: 'DevExtreme Storybook' })
 </script>
 
 <template>
   <main class="catalog">
     <h1>DevExtreme Storybook</h1>
-    <p><NuxtLink to="/chatgpt">ChatGPT 對話與 WebMCP</NuxtLink></p>
     <ul v-if="storybookEntries.length">
       <li v-for="entry in storybookEntries" :key="entry.name">
         <NuxtLink :to="{ name: entry.name }">{{ entry.title }}</NuxtLink>

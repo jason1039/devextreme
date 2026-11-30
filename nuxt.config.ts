@@ -38,7 +38,11 @@ const chatgptSigningKeys = defineNuxtModule({
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   ssr: false,
-  nitro: { preset: 'static' },
+  nitro: {
+    preset: 'static',
+    output: { dir: process.env.DEVEXTREME_OUTPUT_DIR || '.output' },
+  },
+  runtimeConfig: { public: { chatgptIisProxy: false } },
   routeRules: { '/chatgpt': { prerender: true } },
   devtools: { enabled: true },
   modules: [storybook, ...componentModules, chatgptSigningKeys],

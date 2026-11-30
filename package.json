@@ -15,6 +15,7 @@
   "dependencies": {
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
+    "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
     "jose": "^6.2.18",

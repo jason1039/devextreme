@@ -44,9 +44,30 @@ export default defineStorybookComponent(componentPackage, { templates })
 | `styles` | 傳入 `{ source, scoped }` 的陣列，生成 CSS 樣式區塊。 |
 | `files` | 傳入 `{ path, source }` 的陣列，加入額外檔案。使用相對路徑，例如 `utils/format.ts`。`Story.vue` 是共用模組生成的入口。 |
 
-樣板若用到其他 DevExtreme 元件，在 `defineStorybookComponent` 的 `imports` 登記套件，並在 `scriptSetup` 匯入。
+Storybook 編輯器支援從目前安裝的 `devextreme-vue` 匯入元件，例如 `import DxCalendar from 'devextreme-vue/calendar'`。預覽和型別檢查共用這份匯入清單。其他已安裝套件可在 `defineStorybookComponent` 的 `imports` 登記後，再從 `scriptSetup` 匯入。
 
 樣板由 Nuxt 在載入模組時生成。若在本機修改 `src/templates/` 裡的原始檔，重新啟動 `pnpm dev` 即可載入新樣板。
+
+## WebMCP 工具
+
+開啟元件的 Storybook 頁面後，Workbench 使用 VueUse `useWebMCP()` 註冊下列工具。ChatGPT 浮窗會直接執行目前頁面已註冊的 Storybook 工具。工具操作目前樣板的瀏覽器草稿，其中的路徑以草稿根目錄為準，例如 `/Story.vue`。回覆進行中可按 **停止**，中止後續請求和工具呼叫。 [VueUse `useWebMCP` 文件](https://vueuse.org/core/usewebmcp/)
+
+| 工具 | 參數 | 行為與回傳 |
+| --- | --- | --- |
+| `storybook_create_file` | `path`，選填 `content` | 建立並開啟檔案，回傳新路徑與目前開啟的檔案。省略 `content` 時使用預設內容。 |
+| `storybook_delete_file` | `path` | 刪除一個檔案，回傳刪除路徑和剩餘的編輯焦點。入口檔受保護。 |
+| `storybook_list_files` | 無 | 回傳檔案與資料夾路徑、入口和目前開啟的檔案。 |
+| `storybook_edit_file` | `path`、`content` | 依路徑替換整份內容，回傳 `changed`。 |
+| `storybook_get_active_file` | 無 | 取得目前開啟檔案的路徑。 |
+| `storybook_open_file` | `path` | 切換編輯器到已存在的草稿檔案。 |
+| `storybook_update_active_file` | `path`、`content` | 替換目前開啟檔案的內容。若使用者已切換檔案，工具會要求重新取得編輯狀態。 |
+| `storybook_check_active_file` | 無 | 檢查目前開啟的檔案，回傳 `hasErrors`、診斷類型、訊息及可用的來源範圍。 |
+| `storybook_get_active_content` | 選填 `offset`、`limit` | 取得目前檔案的草稿文字、長度與下一頁位移。 |
+| `storybook_transpile_file` | `path`，選填 `offset`、`limit` | 使用 Workbench 的語言服務將既有 `.ts` 檔案轉譯成 JavaScript，回傳分頁程式碼。 |
+| `storybook_check_build` | 無 | 檢查診斷、編譯 Vue SFC、轉譯 TypeScript、解析匯入並打包多檔案草稿。回傳失敗階段與診斷，或成功後的 JS、CSS 位元組數。此工具只產生編譯結果。 |
+| `storybook_apply_preview` | 選填 `format`，預設 `true` | 執行與「套用」按鈕相同的流程，更新並執行預覽。回傳 `applied`、`failed`、`busy`、`unavailable` 或 `stale`。 |
+
+分頁工具使用 UTF-16 位移，`limit` 預設為 3,000，`nextOffset` 為 `null` 時表示讀完。診斷或轉譯結果的 `current` 表示執行結束時檢查的草稿仍是目前版本。套用回傳 `stale` 時，請以當前草稿重新執行工具。
 
 ## 驗證
 

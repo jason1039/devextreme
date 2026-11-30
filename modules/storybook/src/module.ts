@@ -1,4 +1,6 @@
+import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { addPrerenderRoutes, addTemplate, addTypeTemplate, addVitePlugin, createResolver, defineNuxtModule, extendPages, type useNuxt } from '@nuxt/kit'
 import { version as devExtremeVersion } from 'devextreme/package.json'
 import storybookPackage from '../package.json'
@@ -28,11 +30,14 @@ const registryKey = Symbol.for('devextreme.storybook.components')
 type StorybookNuxt = ReturnType<typeof useNuxt> & { [registryKey]?: Registration[] }
 const { resolve } = createResolver(import.meta.url)
 
-function assertDevExtremeVueVersion(rootDir: string) {
+function installedVueImports(rootDir: string) {
   const require = createRequire(resolve(rootDir, 'package.json'))
+  let packageRoot: string
   let installed: unknown
   try {
-    installed = require('devextreme-vue/package.json').version
+    const manifest = require.resolve('devextreme-vue/package.json')
+    packageRoot = dirname(manifest)
+    installed = require(manifest).version
   } catch (cause) {
     throw new Error(`Storybook 需要 devextreme-vue@${devExtremeVersion}，請將此版本安裝到主專案。`, { cause })
   }
@@ -40,6 +45,12 @@ function assertDevExtremeVueVersion(rootDir: string) {
     const version = typeof installed === 'string' ? installed : '未知'
     throw new Error(`Storybook 需要 devextreme-vue@${devExtremeVersion}，主專案解析到的版本為 ${version}。`)
   }
+  const components = readdirSync(packageRoot, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(packageRoot, entry.name, 'package.json'))
+      && existsSync(join(packageRoot, 'esm', `${entry.name}.js`)))
+    .map(entry => `devextreme-vue/${entry.name}`)
+    .sort()
+  return ['devextreme-vue', ...components]
 }
 
 function runtimeImports(stories: Registration[]) {
@@ -54,8 +65,9 @@ function catalogSource(stories: Registration[]) {
 const storybook = defineNuxtModule({
   meta: { name: storybookName, configKey: 'storybook', version: storybookPackage.version, compatibility },
   setup(_, nuxt: StorybookNuxt) {
-    assertDevExtremeVueVersion(nuxt.options.rootDir)
+    const builtInImports = ['vue', ...installedVueImports(nuxt.options.rootDir)]
     const stories: Registration[] = []
+    const availableImports = () => [...new Set([...builtInImports, ...runtimeImports(stories)])]
     nuxt[registryKey] = stories
     nuxt.options.vite.worker = { ...nuxt.options.vite.worker, format: 'es' }
 
@@ -80,7 +92,7 @@ const storybook = defineNuxtModule({
       filename: 'storybook-runtime.mjs',
       write: true,
       getContents: () => {
-        const modules = ['vue', ...runtimeImports(stories)]
+        const modules = availableImports()
         return `export const storybookRuntime = {\n${modules.map(name => `${JSON.stringify(name)}: () => import(${JSON.stringify(name)})`).join(',\n')}\n}\n`
       },
     })
@@ -95,7 +107,7 @@ const storybook = defineNuxtModule({
       filename: 'storybook-types.mjs',
       write: true,
       getContents: () => {
-        const modules = ['vue', 'devextreme/common/core/localization', ...runtimeImports(stories)]
+        const modules = [...availableImports(), 'devextreme/common/core/localization']
         modules.push(...stories.map(({ name }) => `devextreme/ui/${name.replaceAll('-', '_')}`))
         return `export default ${JSON.stringify(storyDeclarationFiles(nuxt.options.rootDir, modules))}`
       },

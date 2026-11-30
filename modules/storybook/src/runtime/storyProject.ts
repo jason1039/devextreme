@@ -49,6 +49,12 @@ export function setStoryPath(project: StoryProject, path: string, kind: 'file' |
   return { ...project, files: { ...project.files, [path]: source } }
 }
 
+export function replaceStoryFile(project: StoryProject, path: string, content: string) {
+  if (!Object.hasOwn(project.files, path)) throw new Error(`找不到檔案「${path}」。`)
+  if (project.files[path] === content) return project
+  return { ...project, files: { ...project.files, [path]: content } }
+}
+
 export function isInFolder(path: string, folder: string) {
   return path === folder || path.startsWith(`${folder}/`)
 }

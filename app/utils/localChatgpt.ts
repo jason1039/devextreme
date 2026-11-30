@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { isRecord, type ChatModel, type ChatSession } from '#shared/chatgpt'
 
 const issuer = 'https://auth.openai.com'
-const resource = 'https://api.openai.com/v1'
+export const chatgptApiResource = 'https://api.openai.com/v1'
 const planScope = 'chatgpt.tokens.use.direct'
 const pendingKey = 'devextreme-chatgpt-login'
 const hostKey = 'devextreme-chatgpt-host'
@@ -28,7 +28,7 @@ function randomValue() {
 async function requestTokens(form: Record<string, string>) {
   const response = await fetch(`${issuer}/api/accounts/oauth/token`, {
     method: 'POST', credentials: 'omit', redirect: 'error',
-    body: new URLSearchParams({ ...form, resource }), signal: AbortSignal.timeout(15_000),
+    body: new URLSearchParams({ ...form, resource: chatgptApiResource }), signal: AbortSignal.timeout(15_000),
   })
   if (!response.ok) throw new ChatgptError('ChatGPT 授權未完成，請重新登入。')
   const payload: unknown = await response.json()
@@ -51,12 +51,18 @@ function readCredentials(payload: Record<string, unknown>, previous?: Credential
   }
 }
 
-export function createLocalChatgpt(baseURL: string) {
+export function createLocalChatgpt(baseURL: string, apiBase: string) {
   let profile: Profile | undefined
   let credentials: Credentials | undefined
   let signingKeys: ReturnType<typeof createRemoteJWKSet> | undefined
 
   const appUrl = (path: string) => new URL(path, new URL(baseURL, location.origin))
+
+  function callbackRedirectUri() {
+    const { protocol, hostname, port, pathname } = appUrl('chatgpt/')
+    // The OpenAI loopback redirect requires an explicit port. URL omits the default HTTP port.
+    return `${protocol}//${hostname}:${port || '80'}${pathname}`
+  }
 
   function jwks() {
     signingKeys ??= createRemoteJWKSet(appUrl('chatgpt-auth/jwks.json'))
@@ -72,7 +78,7 @@ export function createLocalChatgpt(baseURL: string) {
     }
     const hostId = localStorage.getItem(hostKey) ?? `urn:uuid:${crypto.randomUUID()}`
     localStorage.setItem(hostKey, hostId)
-    const redirectUri = appUrl('chatgpt/').href
+    const redirectUri = callbackRedirectUri()
     const state = randomValue()
     const nonce = randomValue()
     const verifier = randomValue()
@@ -89,7 +95,7 @@ export function createLocalChatgpt(baseURL: string) {
       response_type: 'code',
       redirect_uri: redirectUri,
       scope: `openid profile email offline_access resource.invoke ${planScope}`,
-      resource, state, nonce, code_challenge_method: 'S256',
+      resource: chatgptApiResource, state, nonce, code_challenge_method: 'S256',
       code_challenge: base64Url(new Uint8Array(challenge)),
     }).toString()
     if (!profile) url.searchParams.set('agent_name_hint', 'DevExtreme Storybook Chat')
@@ -98,6 +104,8 @@ export function createLocalChatgpt(baseURL: string) {
 
   async function readLogin(): Promise<ChatSession> {
     const url = new URL(location.href)
+    const callbackPath = appUrl('chatgpt').pathname
+    if (url.pathname !== callbackPath && url.pathname !== `${callbackPath}/`) return { kind: 'signed-out' }
     if (!url.searchParams.has('code') && !url.searchParams.has('error')) return { kind: 'signed-out' }
     const callback = new URLSearchParams(url.search)
     for (const key of callbackKeys) url.searchParams.delete(key)
@@ -110,7 +118,7 @@ export function createLocalChatgpt(baseURL: string) {
     if (!isRecord(pending) || typeof pending.state !== 'string' || callback.get('state') !== pending.state ||
         typeof pending.expires !== 'number' || pending.expires <= Date.now() ||
         typeof pending.verifier !== 'string' || typeof pending.nonce !== 'string' ||
-        pending.redirectUri !== appUrl('chatgpt/').href) {
+        pending.redirectUri !== callbackRedirectUri()) {
       throw new ChatgptError('登入請求已過期，請重新登入。')
     }
     if (callback.get('error') === 'access_denied') throw new ChatgptError('已取消登入。')
@@ -157,7 +165,7 @@ export function createLocalChatgpt(baseURL: string) {
   }
 
   async function listModels(): Promise<ChatModel[]> {
-    const response = await fetch(`${resource}/models`, {
+    const response = await fetch(`${apiBase}/models`, {
       credentials: 'omit', redirect: 'error', headers: { Authorization: `Bearer ${await accessToken()}` },
       signal: AbortSignal.timeout(15_000),
     })

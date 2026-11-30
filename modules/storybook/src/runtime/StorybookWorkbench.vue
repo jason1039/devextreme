@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { defineAsyncComponent, type Component } from 'vue'
-import { compileStory, loadStoryCompiler, validateStoryFiles, StoryBuildError, type StoryCompiler } from './compileStory'
+import { buildStory, loadStoryCompiler, loadStoryPreview, storyBuildIssues, validateStoryFiles, StoryBuildError, type StoryCompiler } from './compileStory'
 import { createTemplateProject, type StorybookEntry } from './storyCatalog'
 import { errorMessage, type StoryEditorQuery, type StoryIssue, type StoryRange } from './storyLanguageTypes'
-import { sameStoryProject, type StoryProject } from './storyProject'
+import { replaceStoryFile, sameStoryProject, type StoryProject } from './storyProject'
 import { useStoryLanguage } from './useStoryLanguage'
 import StoryFileExplorer from './StoryFileExplorer.vue'
 import StoryTerminal from './StoryTerminal.vue'
 import { storyCommands, type StoryCommandResult } from './storyTerminalCommands'
+import { useStoryFileExplorerWebMcp } from './useStoryFileExplorerWebMcp'
+import { useStorySourceEditorWebMcp } from './useStorySourceEditorWebMcp'
+import { useStoryWorkbenchWebMcp, type StoryApplyResult } from './useStoryWorkbenchWebMcp'
 
 const StorySourceEditor = defineAsyncComponent(() => import('./StorySourceEditor.vue'))
 const props = defineProps<{ entry: StorybookEntry }>()
@@ -31,12 +34,13 @@ const explorerOpen = ref(true)
 const terminalOpen = ref(false)
 const terminalButton = ref<HTMLButtonElement>()
 const fileExplorer = ref<InstanceType<typeof StoryFileExplorer>>()
+let workbenchDisposed = false
 let terminalReturnFocus: HTMLElement | undefined
 
 const source = computed({
   get: () => project.value.files[activeFile.value] ?? '',
   set: (source: string) => {
-    project.value = { ...project.value, files: { ...project.value.files, [activeFile.value]: source } }
+    project.value = replaceStoryFile(project.value, activeFile.value, source)
   },
 })
 const currentFailure = computed(() => failure.value?.project === project.value ? failure.value : undefined)
@@ -130,10 +134,6 @@ function reveal(issue: StoryIssue) {
   jumpTo.value = issue.range && { ...issue.range }
 }
 
-function storyIssues(cause: unknown, kind: StoryIssue['kind']): StoryIssue[] {
-  return cause instanceof StoryBuildError ? cause.issues : [{ kind, message: errorMessage(cause) }]
-}
-
 async function formatFiles(files: StoryProject['files']) {
   const response = await language({ kind: 'format', files })
   if (response.kind !== 'format') throw new Error('無法取得格式化結果。')
@@ -161,7 +161,7 @@ async function formatActiveFile() {
     const files = await formatFiles({ [file]: text })
     if (unchanged()) project.value = withFormattedFiles(project.value, files)
   } catch (cause) {
-    if (unchanged()) failure.value = { project: project.value, action: 'format', issues: storyIssues(cause, '格式化') }
+    if (unchanged()) failure.value = { project: project.value, action: 'format', issues: storyBuildIssues(cause, '格式化') }
   } finally {
     formatting.value = false
   }
@@ -171,6 +171,19 @@ async function check(compiler: StoryCompiler, project: StoryProject) {
   const issues = validateStoryFiles(compiler, project.files)
   const result = await language({ kind: 'check', files: project.files })
   return result.kind === 'check' ? [...issues, ...result.issues] : issues
+}
+
+async function checkDraft(draft: StoryProject) {
+  if (!compiler.value) throw new Error('編譯器尚未載入。')
+  const checked = live.value
+  if (checked?.project === draft && !checked.issues.some(issue => issue.kind === '編輯器')) return checked.issues
+  return check(compiler.value, draft)
+}
+
+async function transpile(script: string, file: string) {
+  const result = await language({ kind: 'transpile', source: script, file })
+  if (result.kind !== 'transpile') throw new Error(`無法轉譯 TypeScript 檔案「${file}」。`)
+  return result.code
 }
 
 function inspect({ kind, file, source, position }: StoryEditorQuery) {
@@ -188,7 +201,7 @@ watch([project, compiler], ([draft, currentCompiler], _, onCleanup) => {
       const found = await check(currentCompiler, draft)
       if (active) live.value = { project: draft, issues: found }
     } catch (cause) {
-      if (active) live.value = { project: draft, issues: storyIssues(cause, '編輯器') }
+      if (active) live.value = { project: draft, issues: storyBuildIssues(cause, '編輯器') }
     } finally {
       if (active) checking.value = false
     }
@@ -199,10 +212,13 @@ watch([project, compiler], ([draft, currentCompiler], _, onCleanup) => {
   })
 })
 
-async function apply(formatChanges = true) {
-  if (applying.value || formatting.value || !compiler.value) return
+async function apply(formatChanges = true): Promise<StoryApplyResult> {
+  if (applying.value || formatting.value) return { status: 'busy' }
+  const currentCompiler = compiler.value
+  if (!currentCompiler) return { status: 'unavailable' }
 
   const original = project.value
+  const isCurrent = (expected: StoryProject) => !workbenchDisposed && project.value === expected
   let draft = original
   applying.value = true
   failure.value = undefined
@@ -211,20 +227,21 @@ async function apply(formatChanges = true) {
     if (formatChanges) {
       stage = '格式化'
       draft = withFormattedFiles(original, await formatFiles(original.files))
-      if (project.value === original) project.value = draft
+      if (!isCurrent(original)) return { status: 'stale' }
+      project.value = draft
     }
 
     stage = '編輯器'
-    const found = live.value?.project === draft && !live.value.issues.some(issue => issue.kind === '編輯器')
-      ? live.value.issues : await check(compiler.value, draft)
+    const found = await checkDraft(draft)
+    if (!isCurrent(draft)) return { status: 'stale' }
     if (found.length) throw new StoryBuildError(found)
 
+    stage = '編譯'
+    const built = await buildStory(currentCompiler, draft, transpile)
+    if (!isCurrent(draft)) return { status: 'stale' }
     stage = '執行'
-    const component = await compileStory(compiler.value, draft, async (script, file) => {
-      const result = await language({ kind: 'transpile', source: script, file })
-      if (result.kind !== 'transpile') throw new Error('無法編譯 TypeScript 程式碼。')
-      return result.code
-    })
+    const component = await loadStoryPreview(built)
+    if (!isCurrent(draft)) return { status: 'stale' }
     const previous = preview.value
     renderError.value = undefined
     preview.value = component
@@ -236,12 +253,20 @@ async function apply(formatChanges = true) {
       throw new StoryBuildError([issue])
     }
     appliedProject.value = draft
+    return { status: 'applied', entry: draft.entry }
   } catch (cause) {
-    failure.value = { project: draft, action: 'apply', issues: storyIssues(cause, stage) }
+    if (!isCurrent(draft) && !isCurrent(original)) return { status: 'stale' }
+    const issues = storyBuildIssues(cause, stage)
+    failure.value = { project: draft, action: 'apply', issues }
+    return { status: 'failed', issues }
   } finally {
     applying.value = false
   }
 }
+
+useStoryFileExplorerWebMcp({ project, activeFile, updateProject })
+useStorySourceEditorWebMcp({ project, activeFile, source, openFile, checkDraft })
+useStoryWorkbenchWebMcp({ project, compiler, checkDraft, transpile, apply })
 
 onErrorCaptured((cause) => {
   renderError.value = { kind: '執行', message: errorMessage(cause) }
@@ -251,14 +276,19 @@ onErrorCaptured((cause) => {
 onMounted(async () => {
   window.addEventListener('keydown', handleWorkbenchKeydown)
   try {
-    compiler.value = await loadStoryCompiler()
+    const loaded = await loadStoryCompiler()
+    if (workbenchDisposed) return
+    compiler.value = loaded
     await apply(false)
   } catch (cause) {
-    failure.value = { project: project.value, action: 'apply', issues: storyIssues(cause, '編輯器') }
+    if (!workbenchDisposed) failure.value = { project: project.value, action: 'apply', issues: storyBuildIssues(cause, '編輯器') }
   }
 })
 
-onBeforeUnmount(() => window.removeEventListener('keydown', handleWorkbenchKeydown))
+onBeforeUnmount(() => {
+  workbenchDisposed = true
+  window.removeEventListener('keydown', handleWorkbenchKeydown)
+})
 </script>
 
 <template>

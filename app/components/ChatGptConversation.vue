@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { DxChat, type DxChatTypes } from 'devextreme-vue/chat'
-import 'devextreme/dist/css/dx.fluent.blue.light.css'
+import 'devextreme/dist/css/dx.light.css'
 import type { ChatMessage, ChatModel, ChatSession, ChatToolCall } from '#shared/chatgpt'
-import { discoverBrowserTools, executeBrowserTool, supportsBrowserWebMcp, type BrowserTool } from '~/utils/browserWebMcp'
+import { useBrowserWebMcp, type BrowserTool } from '~/utils/browserWebMcp'
 import { respondWithChatgpt } from '~/utils/chatgptResponses'
-import { ChatgptError, createLocalChatgpt, supportsLocalChatgpt } from '~/utils/localChatgpt'
-
-useHead({ title: 'ChatGPT · DevExtreme Storybook' })
+import { ChatgptError, chatgptApiResource, createLocalChatgpt, supportsLocalChatgpt } from '~/utils/localChatgpt'
 
 const me = { id: 'user', name: '你' }
 const assistant = { id: 'assistant', name: 'ChatGPT' }
-const chatgpt = createLocalChatgpt(useRuntimeConfig().app.baseURL)
+const config = useRuntimeConfig()
+const apiBase = config.public.chatgptIisProxy ? `${config.app.baseURL}api/chatgpt` : chatgptApiResource
+const chatgpt = createLocalChatgpt(config.app.baseURL, apiBase)
 const localSignIn = ref(false)
 const session = ref<ChatSession>({ kind: 'signed-out' })
 const models = ref<ChatModel[]>([])
@@ -20,17 +20,18 @@ const items = ref<DxChatTypes.Message[]>([])
 const loading = ref(true)
 const busy = ref(false)
 const errorMessage = ref('')
-const webMcpSupported = ref(false)
+const modelLoadError = ref<{ kind: 'network' | 'catalog', message: string }>()
 const providerInput = ref('')
 const provider = shallowRef<URL>()
 const providerFrame = ref<HTMLIFrameElement>()
 const tools = shallowRef<BrowserTool[]>([])
 const toolMessage = ref('')
 const approval = shallowRef<{ call: ChatToolCall, tool: BrowserTool, resolve: (value: boolean) => void }>()
-const pageLifetime = new AbortController()
+const { isSupported: webMcpSupported, discoverTools, executeTool } = useBrowserWebMcp(refreshTools)
 let activeRequest: AbortController | undefined
 
-const canSend = computed(() => session.value.kind === 'connected' && session.value.planEnabled && Boolean(model.value))
+const canChooseModel = computed(() => models.value.length > 0 || modelLoadError.value?.kind === 'network')
+const canSend = computed(() => session.value.kind === 'connected' && session.value.planEnabled && canChooseModel.value && Boolean(model.value))
 const typingUsers = computed(() => busy.value && !approval.value ? [assistant] : [])
 
 function showError(error: unknown, fallback: string) {
@@ -38,17 +39,27 @@ function showError(error: unknown, fallback: string) {
 }
 
 async function loadAccount() {
-  loading.value = true
   try {
-    const result = await chatgpt.readLogin()
-    session.value = result
-    if (result.kind === 'connected' && result.planEnabled) {
-      models.value = await chatgpt.listModels()
-      model.value = models.value[0]?.id ?? ''
-      if (!model.value) errorMessage.value = '此帳號目前沒有可用的 ChatGPT 模型。'
-    }
+    session.value = await chatgpt.readLogin()
   } catch (error) {
     showError(error, '無法完成 ChatGPT 登入，請再試一次。')
+  } finally {
+    loading.value = false
+  }
+  if (session.value.kind === 'connected' && session.value.planEnabled) await loadModels()
+}
+
+async function loadModels() {
+  loading.value = true
+  modelLoadError.value = undefined
+  try {
+    models.value = await chatgpt.listModels()
+    model.value = models.value.find(option => option.id === model.value)?.id ?? models.value[0]?.id ?? ''
+    if (!model.value) modelLoadError.value = { kind: 'catalog', message: '此帳號目前沒有可用的 ChatGPT 模型。' }
+  } catch (error) {
+    modelLoadError.value = error instanceof TypeError
+      ? { kind: 'network', message: '已登入 ChatGPT。瀏覽器無法讀取模型清單，可輸入帳號可用的模型 ID。' }
+      : { kind: 'catalog', message: error instanceof ChatgptError ? error.message : '無法載入 ChatGPT 模型清單。' }
   } finally {
     loading.value = false
   }
@@ -56,8 +67,6 @@ async function loadAccount() {
 
 onMounted(async () => {
   localSignIn.value = supportsLocalChatgpt()
-  webMcpSupported.value = supportsBrowserWebMcp()
-  document.modelContext?.addEventListener('toolchange', refreshTools, { signal: pageLifetime.signal })
   await loadAccount()
   if (webMcpSupported.value) await refreshTools()
 })
@@ -81,6 +90,7 @@ async function signOut() {
     session.value = { kind: 'signed-out' }
     models.value = []
     model.value = ''
+    modelLoadError.value = undefined
     clearChat()
     if (!revoked) errorMessage.value = '已清除本頁的登入資料。可在 ChatGPT 帳號設定管理授權連線。'
   } catch (error) {
@@ -100,7 +110,7 @@ async function refreshTools() {
   const frame = providerFrame.value
   if (url && !frame) return []
   try {
-    const discovered = await discoverBrowserTools(url && frame ? { origin: url.origin, frame } : undefined)
+    const discovered = await discoverTools(url && frame ? { origin: url.origin, frame } : undefined)
     if (provider.value === url && providerFrame.value === frame) {
       tools.value = discovered
       toolMessage.value = url && !discovered.length ? '找不到已公開給本頁的工具。' : ''
@@ -144,15 +154,21 @@ function approveTool(value: boolean) {
   approval.value = undefined
 }
 
-onBeforeUnmount(() => {
-  pageLifetime.abort()
+function stopResponse() {
   activeRequest?.abort()
   approveTool(false)
-})
+}
+
+onBeforeUnmount(stopResponse)
+
+function keepChatLineBreak(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || !(event.target instanceof HTMLTextAreaElement)) return
+  if (event.isComposing || event.keyCode === 229 || (!event.ctrlKey && !event.metaKey)) event.stopPropagation()
+}
 
 async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
   const content = message.type === 'image' ? '' : message.text?.trim()
-  if (!content || !canSend.value || busy.value) return
+  if (!content || !canSend.value || loading.value || busy.value) return
   if (content.length > 16_000) {
     errorMessage.value = '單則訊息最多 16,000 個字元。'
     return
@@ -169,6 +185,7 @@ async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
     const available = new Map(discovered.map(tool => [tool.definition.name, tool]))
     const history: ChatMessage[] = [...messages.value.slice(-39), { role: 'user', content }]
     const text = await respondWithChatgpt({
+      apiBase,
       model: model.value,
       messages: history,
       tools: discovered.map(tool => tool.definition),
@@ -182,7 +199,7 @@ async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
         })
         controller.signal.throwIfAborted()
         return allowed
-          ? executeBrowserTool(tool, call, AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]))
+          ? executeTool(tool, call, AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]))
           : 'Error: The user declined this tool call.'
       },
     })
@@ -198,12 +215,7 @@ async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
 </script>
 
 <template>
-  <main class="chat-workspace">
-    <header class="chat-heading">
-      <NuxtLink to="/">DevExtreme Storybook</NuxtLink>
-      <h1>ChatGPT 對話</h1>
-    </header>
-
+  <div class="chat-conversation">
     <section class="account-bar" aria-label="ChatGPT 帳號">
       <p v-if="session.kind === 'connected'" class="account">
         <strong>{{ session.account }}</strong>
@@ -229,11 +241,23 @@ async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
             <option v-for="option in models" :key="option.id" :value="option.id">{{ option.name }}</option>
           </select>
         </label>
-        <button type="button" :disabled="busy || !items.length" @click="clearChat">新對話</button>
+        <label v-else-if="modelLoadError?.kind === 'network'">模型 ID
+          <input v-model.trim="model" type="text" placeholder="gpt-6.2-sol" :disabled="loading || busy">
+        </label>
+        <button v-if="busy" type="button" @click="stopResponse">停止</button>
+        <button v-else type="button" :disabled="!items.length" @click="clearChat">新對話</button>
+      </div>
+      <div v-if="modelLoadError" class="error actions" role="alert">
+        <span>{{ modelLoadError.message }}</span>
+        <button type="button" :disabled="loading || busy" @click="loadModels">重新載入模型</button>
       </div>
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-      <DxChat :items="items" :user="me" :typing-users="typingUsers" :disabled="!canSend || loading || busy"
-        :show-day-headers="false" :show-message-timestamp="false" :height="440" @message-entered="sendMessage" />
+      <div @keydown.capture="keepChatLineBreak" @keyup.capture="keepChatLineBreak">
+        <DxChat :items="items" :user="me" :typing-users="typingUsers" :disabled="!canSend || loading || busy"
+          :show-day-headers="false" :show-message-timestamp="false"
+          height="clamp(210px, calc(70dvh - 14rem), 360px)" @message-entered="sendMessage" />
+      </div>
+      <p v-if="canSend" class="chat-keyboard-hint">Enter 換行，Ctrl / ⌘ + Enter 送出。</p>
       <div v-if="approval" class="approval" role="alert">
         <strong>ChatGPT 要執行 {{ approval.call.name }}</strong>
         <p>{{ approval.tool.definition.description }}</p>
@@ -267,22 +291,12 @@ async function sendMessage({ message }: DxChatTypes.MessageEnteredEvent) {
           allow="tools" referrerpolicy="no-referrer" title="WebMCP 工具頁面" @load="refreshTools" />
       </template>
     </details>
-  </main>
+  </div>
 </template>
 
 <style scoped>
-.chat-workspace {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: clamp(16px, 5vw, 48px);
-  color: #172235;
-  font-family: system-ui, sans-serif;
-}
-
-.chat-heading h1 {
-  margin: 8px 0 24px;
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  line-height: 1.2;
+.chat-conversation {
+  padding: 0 12px;
 }
 
 a { color: #244dc5; }
@@ -302,8 +316,10 @@ a { color: #244dc5; }
 
 .account-bar, .conversation-controls { justify-content: space-between; }
 .account-bar, .conversation-controls, .tool-settings, .approval { padding: 12px 16px; }
-.account-bar p { margin: 0; }
+.account-bar p { margin: 0; overflow-wrap: anywhere; }
 .account span { display: block; color: #485975; font-size: 0.9rem; }
+.conversation :deep(.dx-chat) { min-height: 0; }
+.chat-keyboard-hint { margin: 0; padding: 4px 12px 8px; color: #485975; font-size: 0.8rem; }
 
 button, select, input {
   box-sizing: border-box;

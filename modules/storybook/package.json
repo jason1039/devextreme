@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/module.ts",
+  "exports": {
+    ".": "./src/module.ts",
+    "./webmcp": "./src/runtime/useStorybookTool.ts"
+  },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json"
   },
@@ -21,6 +24,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "@vue/compiler-sfc": "catalog:",
     "@vue/language-core": "catalog:",
+    "@vueuse/core": "^15.1.0",
     "codemirror": "^6.0.2",
     "devextreme": "catalog:",
     "es-module-lexer": "^3.0.5",

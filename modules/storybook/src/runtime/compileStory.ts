@@ -16,6 +16,10 @@ export class StoryBuildError extends Error {
   }
 }
 
+export function storyBuildIssues(cause: unknown, kind: StoryIssue['kind']): StoryIssue[] {
+  return cause instanceof StoryBuildError ? cause.issues : [{ kind, message: errorMessage(cause) }]
+}
+
 function issueFromError(kind: StoryIssue['kind'], file: string, cause: unknown, offset = 0, content = ''): StoryIssue {
   const issue: StoryIssue = { kind, file, message: errorMessage(cause) }
   if (typeof cause !== 'object' || cause === null) return issue
@@ -69,9 +73,23 @@ function nextId() {
   return `storybook-${instanceId}-${sequence}`
 }
 
-async function loadStoryModule(source: string): Promise<unknown> {
+type StoryRuntimeImport = { name: string, start: number, end: number }
+
+async function getRuntimeImports(source: string) {
   await init
   const [imports] = parseImports(source)
+  const runtimeImports: StoryRuntimeImport[] = []
+  for (const entry of imports) {
+    if (entry.type === 'import-meta') continue
+    if (entry.type === 'dynamic') throw new Error('範例請使用靜態 import。')
+    const name = entry.specifier
+    if (!name || !Object.hasOwn(storybookRuntime, name)) throw new Error(`找不到可用的模組 ${name}。`)
+    runtimeImports.push({ name, start: entry.start, end: entry.end })
+  }
+  return runtimeImports
+}
+
+async function loadStoryModule(source: string, imports: StoryRuntimeImport[]): Promise<unknown> {
   const registryKey = nextId()
   const moduleUrls = new Map<string, string>()
   const namespaces: Record<string, Record<string, unknown>> = {}
@@ -80,13 +98,7 @@ async function loadStoryModule(source: string): Promise<unknown> {
   Reflect.set(globalThis, registryKey, namespaces)
   try {
     let rewritten = source
-    for (const entry of [...imports].reverse()) {
-      if (entry.type === 'import-meta') continue
-      if (entry.type === 'dynamic') throw new Error('範例請使用靜態 import。')
-
-      const name = entry.specifier
-      if (!name || !Object.hasOwn(storybookRuntime, name)) throw new Error(`找不到可用的模組 ${name}。`)
-
+    for (const { name, start, end } of [...imports].reverse()) {
       let url = moduleUrls.get(name)
       if (!url) {
         const load = storybookRuntime[name]
@@ -104,7 +116,7 @@ async function loadStoryModule(source: string): Promise<unknown> {
         urls.push(url)
       }
 
-      rewritten = rewritten.slice(0, entry.start) + url + rewritten.slice(entry.end)
+      rewritten = rewritten.slice(0, start) + url + rewritten.slice(end)
     }
 
     const url = URL.createObjectURL(new Blob([rewritten], { type: 'text/javascript' }))
@@ -247,15 +259,19 @@ async function bundleProject(compiler: StoryCompiler, project: StoryProject, tra
   }
 }
 
-export async function compileStory(compiler: StoryCompiler, project: StoryProject, transpile: Transpile): Promise<Vue.Component> {
+export async function buildStory(compiler: StoryCompiler, project: StoryProject, transpile: Transpile) {
   const entry = project.files[project.entry]
   if (entry === undefined || !project.entry.endsWith('.vue')) {
     throw new StoryBuildError([{ kind: 'Vue', message: '請選擇一個 Vue 檔案作為入口。' }])
   }
-  const { code, styles } = Object.keys(project.files).length === 1
+  const output = Object.keys(project.files).length === 1
     ? await compileSfc(compiler, project.files, project.entry, entry, transpile)
     : await bundleProject(compiler, project, transpile)
-  const component = await loadStoryModule(code)
+  return { ...output, imports: await getRuntimeImports(output.code) }
+}
+
+export async function loadStoryPreview({ code, styles, imports }: Awaited<ReturnType<typeof buildStory>>): Promise<Vue.Component> {
+  const component = await loadStoryModule(code, imports)
   if (typeof component !== 'object' || component === null) throw new Error('無法建立 Vue 預覽元件。')
 
   return Vue.defineComponent({

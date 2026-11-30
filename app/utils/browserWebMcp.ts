@@ -1,4 +1,6 @@
 /// <reference types="webmcp-types" />
+import { isRegisteredStorybookTool } from '@devextreme-storybook/storybook/webmcp'
+import { defaultDocument, useEventListener, useSupported } from '@vueuse/core'
 import { isRecord, type ChatTool, type ChatToolCall } from '#shared/chatgpt'
 
 export type BrowserTool = {
@@ -8,15 +10,20 @@ export type BrowserTool = {
 }
 
 function browserContext() {
-  const context = document.modelContext
+  const context = defaultDocument?.modelContext
   return typeof context?.getTools === 'function' && typeof context.executeTool === 'function' ? context : undefined
 }
 
-export function supportsBrowserWebMcp() {
-  return Boolean(browserContext())
+export function useBrowserWebMcp(onToolChange: () => void) {
+  useEventListener(browserContext, 'toolchange', onToolChange)
+  return {
+    isSupported: useSupported(browserContext),
+    discoverTools,
+    executeTool,
+  }
 }
 
-export async function discoverBrowserTools(provider?: { origin: string, frame: HTMLIFrameElement }) {
+async function discoverTools(provider?: { origin: string, frame: HTMLIFrameElement }) {
   const context = browserContext()
   if (!context) return []
 
@@ -32,17 +39,17 @@ export async function discoverBrowserTools(provider?: { origin: string, frame: H
 
     const parameters = handle.inputSchema ?? { type: 'object', properties: {} }
     if (!isRecord(parameters) || parameters.type !== 'object' || JSON.stringify(parameters).length > 12_000) continue
+    const ownedTool = !provider && isRegisteredStorybookTool(handle.name)
     tools.set(handle.name, {
       handle,
       definition: { name: handle.name, description: handle.description.slice(0, 2_000), parameters },
-      needsConfirmation: handle.annotations?.readOnlyHint !== true || handle.annotations?.consequentialHint === true,
+      needsConfirmation: !ownedTool && (handle.annotations?.readOnlyHint !== true || handle.annotations?.consequentialHint === true),
     })
-    if (tools.size === 24) break
   }
   return [...tools.values()]
 }
 
-export async function executeBrowserTool(tool: BrowserTool, call: ChatToolCall, signal: AbortSignal) {
+async function executeTool(tool: BrowserTool, call: ChatToolCall, signal: AbortSignal) {
   const context = browserContext()
   if (!context) return 'Error: WebMCP is unavailable.'
   try {
