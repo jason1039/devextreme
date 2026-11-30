@@ -209,6 +209,9 @@ importers:
       '@devextreme-storybook/scroll-view':
         specifier: workspace:*
         version: link:modules/scroll-view
+      '@devextreme-storybook/select-box':
+        specifier: workspace:*
+        version: link:modules/select-box
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -826,6 +829,16 @@ importers:
         version: 5.9.3
 
   modules/scroll-view:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/select-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
