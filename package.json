@@ -62,6 +62,7 @@
     "@devextreme-storybook/popover": "workspace:*",
     "@devextreme-storybook/popup": "workspace:*",
     "@devextreme-storybook/progress-bar": "workspace:*",
+    "@devextreme-storybook/radio-group": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
