@@ -51,6 +51,7 @@
     "@devextreme-storybook/load-panel": "workspace:*",
     "@devextreme-storybook/lookup": "workspace:*",
     "@devextreme-storybook/map": "workspace:*",
+    "@devextreme-storybook/menu": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
