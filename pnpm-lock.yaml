@@ -140,6 +140,9 @@ importers:
       '@devextreme-storybook/list':
         specifier: workspace:*
         version: link:modules/list
+      '@devextreme-storybook/load-indicator':
+        specifier: workspace:*
+        version: link:modules/load-indicator
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -527,6 +530,16 @@ importers:
         version: 5.9.3
 
   modules/list:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/load-indicator:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
