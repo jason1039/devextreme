@@ -18,6 +18,10 @@ function dateBoxTemplate(id: string, title: string, initialValue: string, attrib
 }
 
 export const basicDateBoxTemplates = [
+  dateBoxTemplate('basic', '基本範例', sampleDate, {
+    type: 'date',
+    ':show-clear-button': 'true',
+  }),
   dateBoxTemplate('date', '日期', sampleDate),
   dateBoxTemplate('time', '時間', sampleTime, { type: 'time' }),
   dateBoxTemplate('datetime', '日期與時間', sampleTime, { type: 'datetime' }),
