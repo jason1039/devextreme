@@ -1,0 +1,17 @@
+{
+  "name": "@devextreme-storybook/gantt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/module.ts",
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@devextreme-storybook/storybook": "workspace:^1.0.0",
+    "devexpress-gantt": "4.1.71"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
