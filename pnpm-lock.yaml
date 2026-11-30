@@ -134,6 +134,9 @@ importers:
       '@devextreme-storybook/html-editor':
         specifier: workspace:*
         version: link:modules/html-editor
+      '@devextreme-storybook/linear-gauge':
+        specifier: workspace:*
+        version: link:modules/linear-gauge
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -501,6 +504,16 @@ importers:
         version: 5.9.3
 
   modules/html-editor:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/linear-gauge:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
