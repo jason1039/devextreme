@@ -1,0 +1,16 @@
+{
+  "name": "@devextreme-storybook/context-menu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/module.ts",
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@devextreme-storybook/storybook": "workspace:^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
