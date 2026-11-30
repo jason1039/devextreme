@@ -74,6 +74,9 @@ importers:
       '@devextreme-storybook/chat':
         specifier: workspace:*
         version: link:modules/chat
+      '@devextreme-storybook/check-box':
+        specifier: workspace:*
+        version: link:modules/check-box
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -238,6 +241,16 @@ importers:
         version: 5.9.3
 
   modules/chat:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/check-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
