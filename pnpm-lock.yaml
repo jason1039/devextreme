@@ -236,6 +236,9 @@ importers:
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
+      '@devextreme-storybook/switch':
+        specifier: workspace:*
+        version: link:modules/switch
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1026,6 +1029,16 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+
+  modules/switch:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
 packages:
 

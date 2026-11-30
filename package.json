@@ -79,6 +79,7 @@
     "@devextreme-storybook/splitter": "workspace:*",
     "@devextreme-storybook/stepper": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
+    "@devextreme-storybook/switch": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
