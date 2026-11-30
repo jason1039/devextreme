@@ -39,6 +39,7 @@
     "@devextreme-storybook/drop-down-button": "workspace:*",
     "@devextreme-storybook/file-manager": "workspace:*",
     "@devextreme-storybook/file-uploader": "workspace:*",
+    "@devextreme-storybook/filter-builder": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
