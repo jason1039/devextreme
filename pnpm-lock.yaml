@@ -239,6 +239,9 @@ importers:
       '@devextreme-storybook/switch':
         specifier: workspace:*
         version: link:modules/switch
+      '@devextreme-storybook/tab-panel':
+        specifier: workspace:*
+        version: link:modules/tab-panel
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1031,6 +1034,16 @@ importers:
         version: 22.20.7
 
   modules/switch:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/tab-panel:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
