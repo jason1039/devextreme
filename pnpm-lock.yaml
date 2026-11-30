@@ -92,6 +92,9 @@ importers:
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
+      '@devextreme-storybook/date-range-box':
+        specifier: workspace:*
+        version: link:modules/date-range-box
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -313,6 +316,16 @@ importers:
         version: 5.9.3
 
   modules/date-box:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/date-range-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
