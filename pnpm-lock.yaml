@@ -179,6 +179,9 @@ importers:
       '@devextreme-storybook/popover':
         specifier: workspace:*
         version: link:modules/popover
+      '@devextreme-storybook/popup':
+        specifier: workspace:*
+        version: link:modules/popup
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -696,6 +699,16 @@ importers:
         version: 5.9.3
 
   modules/popover:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/popup:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
