@@ -38,6 +38,9 @@ importers:
 
   .:
     dependencies:
+      '@devextreme-storybook/accordion':
+        specifier: workspace:*
+        version: link:modules/accordion
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -90,6 +93,16 @@ importers:
       webmcp-types:
         specifier: ^0.2.0
         version: 0.2.0
+
+  modules/accordion:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   modules/date-box:
     dependencies:
