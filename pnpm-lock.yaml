@@ -98,6 +98,9 @@ importers:
       '@devextreme-storybook/diagram':
         specifier: workspace:*
         version: link:modules/diagram
+      '@devextreme-storybook/draggable':
+        specifier: workspace:*
+        version: link:modules/draggable
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -346,6 +349,16 @@ importers:
       devexpress-diagram:
         specifier: 2.2.31
         version: 2.2.31
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/draggable:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
     devDependencies:
       typescript:
         specifier: 'catalog:'
