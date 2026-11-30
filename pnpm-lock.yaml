@@ -281,6 +281,9 @@ importers:
       '@devextreme-storybook/validation-summary':
         specifier: workspace:*
         version: link:modules/validation-summary
+      '@devextreme-storybook/validator':
+        specifier: workspace:*
+        version: link:modules/validator
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1213,6 +1216,16 @@ importers:
         version: 5.9.3
 
   modules/validation-summary:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/validator:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
