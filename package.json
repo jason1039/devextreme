@@ -95,6 +95,7 @@
     "@devextreme-storybook/validation-group": "workspace:*",
     "@devextreme-storybook/validation-summary": "workspace:*",
     "@devextreme-storybook/validator": "workspace:*",
+    "@devextreme-storybook/vector-map": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
