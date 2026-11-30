@@ -44,6 +44,9 @@ importers:
       '@devextreme-storybook/action-sheet':
         specifier: workspace:*
         version: link:modules/action-sheet
+      '@devextreme-storybook/autocomplete':
+        specifier: workspace:*
+        version: link:modules/autocomplete
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -108,6 +111,16 @@ importers:
         version: 5.9.3
 
   modules/action-sheet:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/autocomplete:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0

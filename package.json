@@ -15,6 +15,7 @@
   "dependencies": {
     "@devextreme-storybook/accordion": "workspace:*",
     "@devextreme-storybook/action-sheet": "workspace:*",
+    "@devextreme-storybook/autocomplete": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
