@@ -59,6 +59,9 @@ importers:
       '@devextreme-storybook/button':
         specifier: workspace:*
         version: link:modules/button
+      '@devextreme-storybook/button-group':
+        specifier: workspace:*
+        version: link:modules/button-group
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -173,6 +176,16 @@ importers:
         version: 5.9.3
 
   modules/button:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/button-group:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
