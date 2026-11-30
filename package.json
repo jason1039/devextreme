@@ -46,6 +46,7 @@
     "@devextreme-storybook/gantt": "workspace:*",
     "@devextreme-storybook/html-editor": "workspace:*",
     "@devextreme-storybook/linear-gauge": "workspace:*",
+    "@devextreme-storybook/list": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
