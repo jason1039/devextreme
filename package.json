@@ -82,6 +82,7 @@
     "@devextreme-storybook/switch": "workspace:*",
     "@devextreme-storybook/tab-panel": "workspace:*",
     "@devextreme-storybook/tabs": "workspace:*",
+    "@devextreme-storybook/tag-box": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
     "devextreme-vue": "catalog:",
