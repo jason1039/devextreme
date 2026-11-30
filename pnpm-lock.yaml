@@ -215,6 +215,9 @@ importers:
       '@devextreme-storybook/slider':
         specifier: workspace:*
         version: link:modules/slider
+      '@devextreme-storybook/sortable':
+        specifier: workspace:*
+        version: link:modules/sortable
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -852,6 +855,16 @@ importers:
         version: 5.9.3
 
   modules/slider:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/sortable:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
