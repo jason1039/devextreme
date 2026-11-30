@@ -275,6 +275,9 @@ importers:
       '@devextreme-storybook/tree-view':
         specifier: workspace:*
         version: link:modules/tree-view
+      '@devextreme-storybook/validation-group':
+        specifier: workspace:*
+        version: link:modules/validation-group
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.46(typescript@5.9.3))
@@ -1187,6 +1190,16 @@ importers:
         version: 5.9.3
 
   modules/tree-view:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/validation-group:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
