@@ -69,6 +69,7 @@
     "@devextreme-storybook/responsive-box": "workspace:*",
     "@devextreme-storybook/sankey": "workspace:*",
     "@devextreme-storybook/scheduler": "workspace:*",
+    "@devextreme-storybook/scroll-view": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
