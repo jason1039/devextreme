@@ -158,6 +158,9 @@ importers:
       '@devextreme-storybook/multi-view':
         specifier: workspace:*
         version: link:modules/multi-view
+      '@devextreme-storybook/number-box':
+        specifier: workspace:*
+        version: link:modules/number-box
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -605,6 +608,16 @@ importers:
         version: 5.9.3
 
   modules/multi-view:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/number-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
