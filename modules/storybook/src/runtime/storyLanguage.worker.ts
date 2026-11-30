@@ -1,15 +1,22 @@
-import declarations from '#build/storybook-types.mjs'
-import { createStoryLanguageEngine } from './storyLanguageEngine'
+import { bundleStory } from './bundleStory'
+import { StoryBuildError } from './storyBuildError'
 import { errorMessage, type StoryJob, type StoryJobResult, type StoryResponse } from './storyLanguageTypes'
+import { loadStoryWasm } from './storyWasm'
 
-const analyze = createStoryLanguageEngine(declarations)
+let engine: ReturnType<typeof loadStoryWasm> | undefined
 
 async function run(request: StoryJob['request']): Promise<StoryResponse> {
   if (request.kind === 'format') {
     const { formatStoryFiles } = await import('./formatStory')
     return { kind: 'format', result: await formatStoryFiles(request.files) }
   }
-  return analyze(request)
+  engine ??= loadStoryWasm().catch((cause: unknown) => {
+    engine = undefined
+    throw cause
+  })
+  const wasm = await engine
+  if (request.kind === 'build') return { kind: 'built', output: await bundleStory(wasm, request.project) }
+  return wasm.analyze(request)
 }
 
 self.addEventListener('message', async ({ data }: MessageEvent<StoryJob>) => {
@@ -17,6 +24,9 @@ self.addEventListener('message', async ({ data }: MessageEvent<StoryJob>) => {
   try {
     self.postMessage({ id, response: await run(request) } satisfies StoryJobResult)
   } catch (cause) {
-    self.postMessage({ id, response: { kind: 'error', message: errorMessage(cause) } } satisfies StoryJobResult)
+    const response: StoryResponse = cause instanceof StoryBuildError
+      ? { kind: 'build-error', issues: cause.issues }
+      : { kind: 'error', message: errorMessage(cause) }
+    self.postMessage({ id, response } satisfies StoryJobResult)
   }
 })

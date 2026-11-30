@@ -1,6 +1,6 @@
 import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions, type Mapper } from '@vue/language-core'
 import ts from 'typescript'
-import { declarationEntry, storyTypesRoot, type StoryDeclarations, type StoryIssue, type StoryRequest, type StoryResponse } from './storyLanguageTypes'
+import { declarationEntry, storyTypesRoot, type StoryAnalysisRequest, type StoryDeclarations, type StoryIssue, type StoryResponse } from './storyLanguageTypes'
 import { resolveStoryFile } from './storyProject'
 
 type Script = {
@@ -11,17 +11,29 @@ type Script = {
   map?: Mapper
 }
 
+const emitOptions = {
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  moduleDetection: ts.ModuleDetectionKind.Force,
+}
+
+export function transpileStory(source: string, file: string) {
+  return ts.transpileModule(source, {
+    fileName: file.endsWith('.vue') ? `${file}.ts` : file,
+    compilerOptions: emitOptions,
+  }).outputText
+}
+
 export function createStoryLanguageEngine(declarations: StoryDeclarations) {
   const options: ts.CompilerOptions = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.ESNext,
+    ...emitOptions,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
-    moduleDetection: ts.ModuleDetectionKind.Force,
     jsx: ts.JsxEmit.Preserve,
     allowJs: true,
     checkJs: true,
     allowNonTsExtensions: true,
     allowImportingTsExtensions: true,
+    noUncheckedSideEffectImports: true,
     resolveJsonModule: true,
     noEmit: true,
     strict: true,
@@ -47,11 +59,14 @@ export function createStoryLanguageEngine(declarations: StoryDeclarations) {
     fileExists: path => scripts.has(path) || libraries.has(path),
     readFile: path => scripts.get(path)?.text ?? declarations.files[path],
     resolveModuleNames: (names, from) => names.map((name) => {
-      if (!scripts.has(from)) return declarations.modules[from]?.[name]
-      const path = resolveStoryFile(sources, name, from)
-      if (!path) return declarations.modules[declarationEntry]?.[name]
-      const extension = path.endsWith('.js') ? ts.Extension.Js : path.endsWith('.json') ? ts.Extension.Json : ts.Extension.Ts
-      return { resolvedFileName: path, extension }
+      const draft = scripts.has(from)
+      const path = draft ? resolveStoryFile(sources, name, from) : undefined
+      if (path) {
+        const extension = path.endsWith('.js') ? ts.Extension.Js : path.endsWith('.json') ? ts.Extension.Json : ts.Extension.Ts
+        return { resolvedFileName: path, extension }
+      }
+      const imports = declarations.modules[draft ? declarationEntry : from]
+      return imports && Object.hasOwn(imports, name) ? imports[name] : undefined
     }),
     resolveTypeReferenceDirectives: names => names.map((entry) => {
       const name = typeof entry === 'string' ? entry : entry.fileName
@@ -93,15 +108,9 @@ export function createStoryLanguageEngine(declarations: StoryDeclarations) {
     if (pathsChanged) service.cleanupSemanticCache()
   }
 
-  return function analyze(request: Exclude<StoryRequest, { kind: 'format' }>): StoryResponse {
+  return function analyze(request: StoryAnalysisRequest): StoryResponse {
     if (request.kind === 'transpile') {
-      return {
-        kind: 'transpile',
-        code: ts.transpileModule(request.source, {
-          fileName: request.file.endsWith('.vue') ? `${request.file}.ts` : request.file,
-          compilerOptions: { target: options.target, module: options.module, moduleDetection: options.moduleDetection },
-        }).outputText,
-      }
+      return { kind: 'transpile', code: transpileStory(request.source, request.file) }
     }
 
     setSources(request.files)

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { defineAsyncComponent, type Component } from 'vue'
-import { buildStory, loadStoryCompiler, loadStoryPreview, storyBuildIssues, validateStoryFiles, StoryBuildError, type StoryCompiler } from './compileStory'
+import { loadStoryPreview } from './loadStoryPreview'
+import { storyBuildIssues, StoryBuildError } from './storyBuildError'
 import { createTemplateProject, type StorybookEntry } from './storyCatalog'
 import { errorMessage, type StoryEditorQuery, type StoryIssue, type StoryRange } from './storyLanguageTypes'
 import { replaceStoryFile, sameStoryProject, type StoryProject } from './storyProject'
 import { useStoryLanguage } from './useStoryLanguage'
+import StoryAvailablePackages from './StoryAvailablePackages.vue'
 import StoryFileExplorer from './StoryFileExplorer.vue'
 import StoryTerminal from './StoryTerminal.vue'
 import { storyCommands, type StoryCommandResult } from './storyTerminalCommands'
@@ -20,7 +22,6 @@ const loadedTemplate = ref(templateId.value)
 const project = shallowRef(createTemplateProject(props.entry.templates[0]))
 const activeFile = ref(project.value.entry)
 const drafts = new Map<string, { project: StoryProject, activeFile: string }>()
-const compiler = shallowRef<StoryCompiler>()
 const preview = shallowRef<Component>()
 const appliedProject = shallowRef<StoryProject>()
 const applying = ref(false)
@@ -34,6 +35,8 @@ const explorerOpen = ref(true)
 const terminalOpen = ref(false)
 const terminalButton = ref<HTMLButtonElement>()
 const fileExplorer = ref<InstanceType<typeof StoryFileExplorer>>()
+const draftChecks = new WeakMap<StoryProject, Promise<StoryIssue[]>>()
+let backgroundCheck = Promise.resolve()
 let workbenchDisposed = false
 let terminalReturnFocus: HTMLElement | undefined
 
@@ -167,17 +170,24 @@ async function formatActiveFile() {
   }
 }
 
-async function check(compiler: StoryCompiler, project: StoryProject) {
-  const issues = validateStoryFiles(compiler, project.files)
-  const result = await language({ kind: 'check', files: project.files })
-  return result.kind === 'check' ? [...issues, ...result.issues] : issues
+async function checkDraft(draft: StoryProject) {
+  const existing = draftChecks.get(draft)
+  if (existing) return existing
+  const pending = language({ kind: 'check', files: draft.files }).then(result => {
+    if (result.kind !== 'check') throw new Error('無法取得草稿診斷。')
+    return result.issues
+  }).catch(cause => {
+    draftChecks.delete(draft)
+    throw cause
+  })
+  draftChecks.set(draft, pending)
+  return pending
 }
 
-async function checkDraft(draft: StoryProject) {
-  if (!compiler.value) throw new Error('編譯器尚未載入。')
-  const checked = live.value
-  if (checked?.project === draft && !checked.issues.some(issue => issue.kind === '編輯器')) return checked.issues
-  return check(compiler.value, draft)
+async function buildDraft(draft: StoryProject) {
+  const result = await language({ kind: 'build', project: draft })
+  if (result.kind !== 'built') throw new Error('無法取得草稿編譯結果。')
+  return result.output
 }
 
 async function transpile(script: string, file: string) {
@@ -190,21 +200,21 @@ function inspect({ kind, file, source, position }: StoryEditorQuery) {
   return language({ kind, file, position, files: { ...project.value.files, [file]: source } })
 }
 
-watch([project, compiler], ([draft, currentCompiler], _, onCleanup) => {
-  checking.value = false
-  if (!currentCompiler) return
-
+watch(project, (draft, _, onCleanup) => {
   checking.value = true
   let active = true
-  const timeout = setTimeout(async () => {
-    try {
-      const found = await check(currentCompiler, draft)
-      if (active) live.value = { project: draft, issues: found }
-    } catch (cause) {
-      if (active) live.value = { project: draft, issues: storyBuildIssues(cause, '編輯器') }
-    } finally {
-      if (active) checking.value = false
-    }
+  const timeout = setTimeout(() => {
+    backgroundCheck = backgroundCheck.then(async () => {
+      if (!active) return
+      try {
+        const found = await checkDraft(draft)
+        if (active) live.value = { project: draft, issues: found }
+      } catch (cause) {
+        if (active) live.value = { project: draft, issues: storyBuildIssues(cause, '編輯器') }
+      } finally {
+        if (active) checking.value = false
+      }
+    })
   }, 300)
   onCleanup(() => {
     active = false
@@ -214,8 +224,7 @@ watch([project, compiler], ([draft, currentCompiler], _, onCleanup) => {
 
 async function apply(formatChanges = true): Promise<StoryApplyResult> {
   if (applying.value || formatting.value) return { status: 'busy' }
-  const currentCompiler = compiler.value
-  if (!currentCompiler) return { status: 'unavailable' }
+  if (workbenchDisposed) return { status: 'unavailable' }
 
   const original = project.value
   const isCurrent = (expected: StoryProject) => !workbenchDisposed && project.value === expected
@@ -237,7 +246,7 @@ async function apply(formatChanges = true): Promise<StoryApplyResult> {
     if (found.length) throw new StoryBuildError(found)
 
     stage = '編譯'
-    const built = await buildStory(currentCompiler, draft, transpile)
+    const built = await buildDraft(draft)
     if (!isCurrent(draft)) return { status: 'stale' }
     stage = '執行'
     const component = await loadStoryPreview(built)
@@ -266,23 +275,16 @@ async function apply(formatChanges = true): Promise<StoryApplyResult> {
 
 useStoryFileExplorerWebMcp({ project, activeFile, updateProject })
 useStorySourceEditorWebMcp({ project, activeFile, source, openFile, checkDraft })
-useStoryWorkbenchWebMcp({ project, compiler, checkDraft, transpile, apply })
+useStoryWorkbenchWebMcp({ project, checkDraft, buildDraft, transpile, apply })
 
 onErrorCaptured((cause) => {
   renderError.value = { kind: '執行', message: errorMessage(cause) }
   return false
 })
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('keydown', handleWorkbenchKeydown)
-  try {
-    const loaded = await loadStoryCompiler()
-    if (workbenchDisposed) return
-    compiler.value = loaded
-    await apply(false)
-  } catch (cause) {
-    if (!workbenchDisposed) failure.value = { project: project.value, action: 'apply', issues: storyBuildIssues(cause, '編輯器') }
-  }
+  void apply(false)
 })
 
 onBeforeUnmount(() => {
@@ -310,9 +312,10 @@ onBeforeUnmount(() => {
         </label>
         <button type="button" @click="loadTemplate">載入樣板</button>
       </template>
-      <button class="apply" type="button" :disabled="!compiler || applying || formatting" @click="apply()">
+      <button class="apply" type="button" :disabled="applying || formatting" @click="apply()">
         {{ applying ? '套用中…' : '套用' }}
       </button>
+      <StoryAvailablePackages />
       <button
         ref="terminalButton"
         type="button"
@@ -461,6 +464,10 @@ h2 {
 
 .heading a {
   color: #244dc5;
+}
+
+.toolbar {
+  position: relative;
 }
 
 .toolbar label {

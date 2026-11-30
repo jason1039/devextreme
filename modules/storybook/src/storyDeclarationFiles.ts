@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 import { declarationEntry, storyTypesRoot, type StoryDeclarations } from './runtime/storyLanguageTypes'
 
-export default function storyDeclarationFiles(projectRoot: string, storyModules: string[]): StoryDeclarations {
+export default function storyDeclarationFiles(projectRoot: string, runtimeImports: string[], typeImports: string[]): StoryDeclarations {
   const require = createRequire(import.meta.url)
   const vueTypes = join(dirname(require.resolve('@vue/language-core')), 'types')
   const virtualPath = (file: string) => `/${relative(projectRoot, file).replaceAll('\\', '/')}`
@@ -16,7 +16,7 @@ export default function storyDeclarationFiles(projectRoot: string, storyModules:
   }
   const host = ts.createCompilerHost(options)
   const entry = join(projectRoot, `${declarationEntry.slice(1)}.ts`).replaceAll('\\', '/')
-  const entryText = storyModules.map(name => `import ${JSON.stringify(name)}`).join('\n')
+  const entryText = [...new Set([...runtimeImports, ...typeImports])].map(name => `import ${JSON.stringify(name)}`).join('\n')
   const helpers = ['template-helpers.d.ts', 'props-fallback.d.ts', 'vue-3.4-shims.d.ts']
   const references = Object.fromEntries(helpers.map(name => [`${storyTypesRoot}/${name}`, virtualPath(join(vueTypes, name))]))
   const modules: Record<string, Record<string, ts.ResolvedModuleFull>> = {}
@@ -45,5 +45,6 @@ export default function storyDeclarationFiles(projectRoot: string, storyModules:
     files: Object.fromEntries(files.filter(file => file.isDeclarationFile).map(file => [virtualPath(file.fileName), file.text])),
     modules,
     references,
+    runtimeImports,
   }
 }

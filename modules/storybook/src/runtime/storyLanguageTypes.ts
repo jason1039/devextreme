@@ -18,9 +18,14 @@ export type StoryDeclarations = {
   files: Record<string, string>
   modules: Record<string, Record<string, ResolvedModuleFull>>
   references: Record<string, string>
+  runtimeImports: string[]
 }
 
+export type StoryRuntimeImport = { name: string, start: number, end: number }
+export type StoryBuildOutput = { code: string, styles: string, imports: StoryRuntimeImport[] }
+
 export type StoryRequest =
+  | { kind: 'build', project: StoryProject }
   | { kind: 'format', files: StoryProject['files'] }
   | { kind: 'check', files: StoryProject['files'] }
   | { kind: 'hover' | 'complete', files: StoryProject['files'], file: string, position: number }
@@ -34,6 +39,8 @@ export type StoryEditorQuery = {
 }
 
 export type StoryResponse =
+  | { kind: 'built', output: StoryBuildOutput }
+  | { kind: 'build-error', issues: StoryIssue[] }
   | { kind: 'format', result: StoryFormatResponse }
   | { kind: 'check', issues: StoryIssue[] }
   | { kind: 'hover', text: string, range: StoryRange }
@@ -44,6 +51,17 @@ export type StoryResponse =
 
 export type StoryJob = { id: number, request: StoryRequest }
 export type StoryJobResult = { id: number, response: StoryResponse }
+
+export type StoryAnalysisRequest = Extract<StoryRequest, { kind: 'check' | 'hover' | 'complete' | 'transpile' }>
+
+export type StoryCompileRequest =
+  | { kind: 'resolve', specifier: string, importer?: string }
+  | { kind: 'load', file: string }
+
+export type StoryCompileResponse =
+  | { kind: 'resolved', id: string, external?: true }
+  | { kind: 'loaded', code: string, styles?: string }
+  | Extract<StoryResponse, { kind: 'build-error' }>
 
 export function errorMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause)
