@@ -86,6 +86,9 @@ importers:
       '@devextreme-storybook/context-menu':
         specifier: workspace:*
         version: link:modules/context-menu
+      '@devextreme-storybook/data-grid':
+        specifier: workspace:*
+        version: link:modules/data-grid
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -290,6 +293,16 @@ importers:
         version: 5.9.3
 
   modules/context-menu:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/data-grid:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
