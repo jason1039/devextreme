@@ -71,6 +71,9 @@ importers:
       '@devextreme-storybook/chart':
         specifier: workspace:*
         version: link:modules/chart
+      '@devextreme-storybook/chat':
+        specifier: workspace:*
+        version: link:modules/chat
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -225,6 +228,16 @@ importers:
         version: 5.9.3
 
   modules/chart:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/chat:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
