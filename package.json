@@ -18,6 +18,7 @@
     "@devextreme-storybook/autocomplete": "workspace:*",
     "@devextreme-storybook/bar-gauge": "workspace:*",
     "@devextreme-storybook/box": "workspace:*",
+    "@devextreme-storybook/bullet": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
