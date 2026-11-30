@@ -149,6 +149,9 @@ importers:
       '@devextreme-storybook/lookup':
         specifier: workspace:*
         version: link:modules/lookup
+      '@devextreme-storybook/map':
+        specifier: workspace:*
+        version: link:modules/map
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -566,6 +569,16 @@ importers:
         version: 5.9.3
 
   modules/lookup:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/map:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
