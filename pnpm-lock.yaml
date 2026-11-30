@@ -218,6 +218,9 @@ importers:
       '@devextreme-storybook/sortable':
         specifier: workspace:*
         version: link:modules/sortable
+      '@devextreme-storybook/sparkline':
+        specifier: workspace:*
+        version: link:modules/sparkline
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -865,6 +868,16 @@ importers:
         version: 5.9.3
 
   modules/sortable:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/sparkline:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
