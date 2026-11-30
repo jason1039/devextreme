@@ -21,7 +21,7 @@ type ComponentPackage = {
 }
 
 type Registration = StorybookEntry & { runtime: string, imports: readonly string[] }
-type StoryOptions = { imports?: readonly string[] } & (
+type StoryOptions = { imports?: readonly string[], stylesheets?: readonly string[] } & (
   | { templates?: never, attributes?: StoryAttributes }
   | { templates: StoryTemplateDefinitions, attributes?: never }
 )
@@ -127,7 +127,7 @@ export default storybook
 
 export function defineStorybookComponent(
   { name: packageName, version, dependencies }: ComponentPackage,
-  { templates, attributes = {}, imports = [] }: StoryOptions = {},
+  { templates, attributes = {}, imports = [], stylesheets = [] }: StoryOptions = {},
 ) {
   const name = packageName.slice(packageName.lastIndexOf('/') + 1)
   const title = name.split('-').map(segment => segment.charAt(0).toUpperCase() + segment.slice(1)).join('')
@@ -140,6 +140,7 @@ export function defineStorybookComponent(
       [storybookName]: { version: dependencies[storybookName].replace(/^workspace:/, '') },
     },
     setup(_, nuxt: StorybookNuxt) {
+      nuxt.options.css.push(...stylesheets)
       nuxt.hook('modules:done', () => {
         const stories = nuxt[registryKey]
         if (!stories) throw new Error(`無法載入 ${packageName}，請啟用 Storybook 共用模組。`)
