@@ -194,6 +194,9 @@ importers:
       '@devextreme-storybook/range-slider':
         specifier: workspace:*
         version: link:modules/range-slider
+      '@devextreme-storybook/resizable':
+        specifier: workspace:*
+        version: link:modules/resizable
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -761,6 +764,16 @@ importers:
         version: 5.9.3
 
   modules/range-slider:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/resizable:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
