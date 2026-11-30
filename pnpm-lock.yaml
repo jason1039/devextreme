@@ -80,6 +80,9 @@ importers:
       '@devextreme-storybook/circular-gauge':
         specifier: workspace:*
         version: link:modules/circular-gauge
+      '@devextreme-storybook/color-box':
+        specifier: workspace:*
+        version: link:modules/color-box
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -264,6 +267,16 @@ importers:
         version: 5.9.3
 
   modules/circular-gauge:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/color-box:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
