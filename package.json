@@ -71,6 +71,7 @@
     "@devextreme-storybook/scheduler": "workspace:*",
     "@devextreme-storybook/scroll-view": "workspace:*",
     "@devextreme-storybook/select-box": "workspace:*",
+    "@devextreme-storybook/slider": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",

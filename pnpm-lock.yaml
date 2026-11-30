@@ -212,6 +212,9 @@ importers:
       '@devextreme-storybook/select-box':
         specifier: workspace:*
         version: link:modules/select-box
+      '@devextreme-storybook/slider':
+        specifier: workspace:*
+        version: link:modules/slider
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -839,6 +842,16 @@ importers:
         version: 5.9.3
 
   modules/select-box:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/slider:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
