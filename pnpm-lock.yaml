@@ -170,6 +170,9 @@ importers:
       '@devextreme-storybook/pivot-grid':
         specifier: workspace:*
         version: link:modules/pivot-grid
+      '@devextreme-storybook/pivot-grid-field-chooser':
+        specifier: workspace:*
+        version: link:modules/pivot-grid-field-chooser
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -657,6 +660,16 @@ importers:
         version: 5.9.3
 
   modules/pivot-grid:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/pivot-grid-field-chooser:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
