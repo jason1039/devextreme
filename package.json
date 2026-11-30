@@ -26,6 +26,7 @@
     "@devextreme-storybook/chart": "workspace:*",
     "@devextreme-storybook/chat": "workspace:*",
     "@devextreme-storybook/check-box": "workspace:*",
+    "@devextreme-storybook/circular-gauge": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
