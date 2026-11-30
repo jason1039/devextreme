@@ -167,6 +167,9 @@ importers:
       '@devextreme-storybook/pie-chart':
         specifier: workspace:*
         version: link:modules/pie-chart
+      '@devextreme-storybook/pivot-grid':
+        specifier: workspace:*
+        version: link:modules/pivot-grid
       '@devextreme-storybook/storybook':
         specifier: workspace:*
         version: link:modules/storybook
@@ -644,6 +647,16 @@ importers:
         version: 5.9.3
 
   modules/pie-chart:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/pivot-grid:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
