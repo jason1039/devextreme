@@ -31,6 +31,7 @@
     "@devextreme-storybook/context-menu": "workspace:*",
     "@devextreme-storybook/data-grid": "workspace:*",
     "@devextreme-storybook/date-box": "workspace:*",
+    "@devextreme-storybook/date-range-box": "workspace:*",
     "@devextreme-storybook/storybook": "workspace:*",
     "@vueuse/core": "^15.1.0",
     "devextreme": "catalog:",
