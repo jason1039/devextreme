@@ -47,6 +47,9 @@ importers:
       '@devextreme-storybook/autocomplete':
         specifier: workspace:*
         version: link:modules/autocomplete
+      '@devextreme-storybook/bar-gauge':
+        specifier: workspace:*
+        version: link:modules/bar-gauge
       '@devextreme-storybook/date-box':
         specifier: workspace:*
         version: link:modules/date-box
@@ -121,6 +124,16 @@ importers:
         version: 5.9.3
 
   modules/autocomplete:
+    dependencies:
+      '@devextreme-storybook/storybook':
+        specifier: workspace:^1.0.0
+        version: link:../storybook
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  modules/bar-gauge:
     dependencies:
       '@devextreme-storybook/storybook':
         specifier: workspace:^1.0.0
